@@ -25,7 +25,7 @@ const AREA_COLORS = {
   Personale: "#94A3B8",
 };
 
-const RANGES = [6, 12];
+const RANGES = [6, 12, 24];
 
 function monthSeries(count) {
   const now = new Date();
@@ -64,13 +64,15 @@ function SpesePage() {
     totale: sum(conImporto.filter((item) => item.data_scadenza?.startsWith(mese.key))),
   }));
 
+  const nelPeriodo = conImporto.filter((item) => item.data_scadenza >= mesi[0].key && item.data_scadenza.slice(0, 7) <= meseCorrente);
+
   const casaItems = conImporto.filter((item) => item.area === "Casa");
   const serieCasa = mesi.map((mese) =>
     sum(casaItems.filter((item) => item.data_scadenza?.startsWith(mese.key)))
   );
 
   const perArea = Object.entries(
-    conImporto.reduce((acc, item) => {
+    nelPeriodo.reduce((acc, item) => {
       const area = item.area || "Personale";
       acc[area] = (acc[area] || 0) + Number(item.importo || 0);
       return acc;
@@ -80,7 +82,7 @@ function SpesePage() {
     .sort((a, b) => b.totale - a.totale);
 
   const perCategoria = Object.entries(
-    conImporto.reduce((acc, item) => {
+    nelPeriodo.reduce((acc, item) => {
       const categoria = item.categoria || "Altro";
       acc[categoria] = (acc[categoria] || 0) + Number(item.importo || 0);
       return acc;

@@ -115,7 +115,7 @@ export function leggiArrivi(testo) {
       (!v.prossima_data || DATA.test(v.prossima_data)) &&
       Object.entries(v).every(([k, x]) => CAMPI_VISITA.includes(k) && typeof x === "string")
   );
-  return valide && visiteValide ? { scadenze: file.scadenze, visite, saldi, titoli } : null;
+  return valide && visiteValide ? { scadenze: file.scadenze, visite, saldi, titoli, esatto: file.esatto === true } : null;
 }
 
 const fonte = (voce) => (voce.origine ? voce.origine.split(":")[0] : "a mano");
@@ -137,7 +137,7 @@ function stessoPagamento(a, b) {
  * Aggiunge solo le voci mai viste: una già arrivata non torna, nemmeno se è stata eliminata.
  * `fuori` sono le notifiche che non sono spese: si segnalano una volta sola.
  */
-export function aggiungiArrivi({ scadenze, visite = [], fuori = [] }) {
+export function aggiungiArrivi({ scadenze, visite = [], fuori = [], esatto = false }) {
   const visti = new Set(leggiVisti());
   const quanti = visti.size;
   const righe = leggi("Scadenza");
@@ -151,7 +151,8 @@ export function aggiungiArrivi({ scadenze, visite = [], fuori = [] }) {
     visti.add(v.origine);
     // ogni voce assorbe al massimo un doppione per fonte
     const segno = (r) => `doppio:${fonte(v)}:${r.id}`;
-    const gemella = righe.find((r) => stessoPagamento(r, v) && !visti.has(segno(r)));
+    // un file "esatto" ha già tolto i propri doppioni: due importi uguali sono due spese
+    const gemella = !esatto && righe.find((r) => stessoPagamento(r, v) && !visti.has(segno(r)));
     if (gemella) {
       visti.add(segno(gemella));
       const coppia = [fonte(gemella), fonte(v)].sort().join();
@@ -168,7 +169,10 @@ export function aggiungiArrivi({ scadenze, visite = [], fuori = [] }) {
       }
       continue;
     }
-    righe.push({ ...vuota, ...v, id: crypto.randomUUID(), created_date: ora });
+    // un negozio già classificato in passato tiene la sua area e categoria
+    const nota = v.categoria === "Altro" && v.fornitore &&
+      righe.findLast((r) => r.categoria !== "Altro" && r.fornitore?.toLowerCase() === v.fornitore.toLowerCase());
+    righe.push({ ...vuota, ...v, ...(nota ? { area: nota.area, categoria: nota.categoria } : {}), id: crypto.randomUUID(), created_date: ora });
     nuove += 1;
   }
   const visiteNuove = visite.filter((v) => !visti.has(v.origine) && visti.add(v.origine));

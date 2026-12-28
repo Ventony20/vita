@@ -21,6 +21,13 @@ export const CATEGORIE = [
   "Farmaco",
   "Abbonamento",
   "Documento",
+  "Supermercato",
+  "Bar e ristoranti",
+  "Trasporti",
+  "Viaggi",
+  "Svago",
+  "Acquisti",
+  "Persone",
   "Altro",
 ];
 

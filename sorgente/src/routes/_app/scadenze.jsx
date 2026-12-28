@@ -25,10 +25,14 @@ const FILTRI = [
   { value: "Tutte", label: "Tutte" },
 ];
 
+// con anni di spese la lista si mostra a pezzi
+const PAGINA = 60;
+
 function ScadenzePage() {
   const { items, loading, reload } = useCollection("Scadenza", {}, { sort: "data_scadenza" });
   const [stato, setStato] = useState("Da pagare");
   const [area, setArea] = useState("Tutte");
+  const [quante, setQuante] = useState(PAGINA);
   const [dialog, setDialog] = useState({ open: false, initial: null });
 
   const oggi = todayISO();
@@ -41,6 +45,9 @@ function ScadenzePage() {
     if (area !== "Tutte" && item.area !== area) return false;
     return true;
   });
+
+  // quello da pagare parte dal più urgente, il resto dal più recente
+  if (stato !== "Da pagare") visible.reverse();
 
   async function toggle(item) {
     const paid = item.stato === "Pagato";
@@ -95,7 +102,10 @@ function ScadenzePage() {
           <button
             key={filtro.value}
             type="button"
-            onClick={() => setStato(filtro.value)}
+            onClick={() => {
+              setStato(filtro.value);
+              setQuante(PAGINA);
+            }}
             className={
               stato === filtro.value
                 ? "rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
@@ -106,7 +116,10 @@ function ScadenzePage() {
           </button>
         ))}
         <div className="ml-auto w-[150px]">
-          <Select value={area} onValueChange={setArea}>
+          <Select value={area} onValueChange={(valore) => {
+              setArea(valore);
+              setQuante(PAGINA);
+            }}>
             <SelectTrigger className="h-9">
               <SelectValue />
             </SelectTrigger>
@@ -137,7 +150,7 @@ function ScadenzePage() {
             }
           />
         ) : (
-          visible.map((item) => (
+          visible.slice(0, quante).map((item) => (
             <ScadenzaRow
               key={item.id}
               item={item}
@@ -148,6 +161,11 @@ function ScadenzePage() {
           ))
         )}
       </RecordCard>
+      {visible.length > quante ? (
+        <Button variant="outline" className="w-full" onClick={() => setQuante(quante + PAGINA)}>
+          Mostra altre ({visible.length - quante})
+        </Button>
+      ) : null}
 
       <ScadenzaDialog
         open={dialog.open}
