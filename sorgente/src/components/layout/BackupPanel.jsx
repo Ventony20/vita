@@ -52,10 +52,14 @@ export default function BackupPanel() {
     const notifiche = leggiNotifiche(testo);
     const arrivi = notifiche || leggiArrivi(testo);
     if (!arrivi && eFilePerVita(testo)) {
-      toast.error("Questo file è per una versione più nuova di Vita. La aggiorno: quando si ricarica, riprova.");
+      toast.error("Vita non riconosce qualcosa in questo file. Cerco un aggiornamento dell'app: se si ricarica, riprova.");
       return void cercaAggiornamento().catch(() => {});
     }
-    if (!arrivi) return void toast.error("Questo file non contiene dati per Vita.");
+    if (!arrivi) {
+      const inizio = testo.trim().slice(0, 40) || "niente, è vuoto";
+      const letto = `Ho letto “${file.name}”, ${Math.ceil(file.size / 1024)} KB, che inizia con: ${inizio}`;
+      return void toast.error("Questo file non contiene dati per Vita.", { description: letto, duration: 15000 });
+    }
     let risultato;
     try {
       const giorni = aggiungiMisure(arrivi.misure || []) + aggiungiInvestimenti(arrivi) + correggiArrivi(arrivi);
@@ -90,6 +94,7 @@ export default function BackupPanel() {
       </label>
       <div className="space-y-2.5">
         <p className="text-sm font-semibold text-foreground">Spese e Salute</p>
+        <p className="text-xs text-muted-foreground">Versione dell'app: {__VERSIONE__}</p>
         <p className="text-xs leading-relaxed text-muted-foreground">
           Apri qui il file di Comandi Rapidi, con pagamenti e dati di Salute, oppure quello che Claude ti dà quando gli scrivi
           “aggiorna”. I doppioni vengono saltati.

@@ -53,7 +53,10 @@ self.addEventListener("fetch", (e) => {
   };
 }
 
+const versione = new Date().toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
 export default defineConfig({
+  define: { __VERSIONE__: JSON.stringify(versione) },
   base: "./",
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   plugins: [tanstackRouter({ target: "react", disableTypes: false }), react(), senzaRete()],
