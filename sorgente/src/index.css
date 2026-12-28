@@ -90,6 +90,8 @@
 
   html {
     color-scheme: dark;
+    /* si scorre, ma non si ingrandisce con due dita o doppio tocco */
+    touch-action: pan-x pan-y;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }

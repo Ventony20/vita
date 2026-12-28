@@ -21,3 +21,6 @@ document.addEventListener("visibilitychange", () => {
   const staScrivendo = document.querySelector('[role="dialog"]');
   if (!document.hidden && giorno() !== aperta && !staScrivendo) window.location.reload();
 });
+
+// iPhone può ignorare user-scalable=no: qui si ferma il gesto con due dita.
+document.addEventListener("gesturestart", (e) => e.preventDefault());
