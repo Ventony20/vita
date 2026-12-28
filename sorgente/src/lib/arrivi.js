@@ -18,10 +18,14 @@ const titoloValido = (v) =>
 
 const CAMPI_CORREZIONE = ["origine", "titolo", "fornitore", "area", "categoria"];
 const correzioneValida = (v) =>
-  v && CAMPI_CORREZIONE.every((k) => typeof v[k] === "string" && v[k]) && soloCampi(v, CAMPI_CORREZIONE) &&
-  AREE.includes(v.area) && CATEGORIE.includes(v.categoria);
+  v && CAMPI_CORREZIONE.every((k) => typeof v[k] === "string" && v[k]) && soloCampi(v, [...CAMPI_CORREZIONE, "prima"]) &&
+  (v.prima === undefined || CATEGORIE.includes(v.prima)) && AREE.includes(v.area) && CATEGORIE.includes(v.categoria);
 
-/** Restituisce { scadenze, visite, saldi, titoli, correzioni } di un file "Vita-arrivi", o null se anche una sola voce non è valida. */
+// una voce da pagare che ora risulta pagata; `con` è l'origine della prova, che così non entra come seconda spesa
+const pagamentoValido = (v) =>
+  v && typeof v.origine === "string" && v.origine && typeof v.con === "string" && v.con && DATA.test(v.data) && soloCampi(v, ["origine", "con", "data"]);
+
+/** Restituisce { scadenze, visite, saldi, titoli, correzioni, pagamenti } di un file "Vita-arrivi", o null se anche una sola voce non è valida. */
 export function leggiArrivi(testo) {
   let file;
   try {
@@ -31,9 +35,9 @@ export function leggiArrivi(testo) {
   }
   if (file?.app !== "Vita-arrivi" || !Array.isArray(file.scadenze)) return null;
   const visite = file.visite ?? [];
-  const { saldi = [], titoli = [], correzioni = [] } = file;
-  if (![visite, saldi, titoli, correzioni].every(Array.isArray)) return null;
-  if (!saldi.every(saldoValido) || !titoli.every(titoloValido) || !correzioni.every(correzioneValida)) return null;
+  const { saldi = [], titoli = [], correzioni = [], pagamenti = [] } = file;
+  if (![visite, saldi, titoli, correzioni, pagamenti].every(Array.isArray)) return null;
+  if (!saldi.every(saldoValido) || !titoli.every(titoloValido) || !correzioni.every(correzioneValida) || !pagamenti.every(pagamentoValido)) return null;
   const valide = file.scadenze.every(
     (v) =>
       v && typeof v.origine === "string" && v.origine && v.titolo && DATA.test(v.data_scadenza) &&
@@ -48,5 +52,5 @@ export function leggiArrivi(testo) {
       (!v.prossima_data || DATA.test(v.prossima_data)) &&
       Object.entries(v).every(([k, x]) => CAMPI_VISITA.includes(k) && typeof x === "string")
   );
-  return valide && visiteValide ? { scadenze: file.scadenze, visite, saldi, titoli, correzioni, esatto: file.esatto === true } : null;
+  return valide && visiteValide ? { scadenze: file.scadenze, visite, saldi, titoli, correzioni, pagamenti, esatto: file.esatto === true } : null;
 }

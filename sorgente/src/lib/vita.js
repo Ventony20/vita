@@ -30,6 +30,7 @@ export const CATEGORIE = [
   "Acquisti",
   "Persone",
   "Istruzione",
+  "Cauzione",
   "Altro",
 ];
 

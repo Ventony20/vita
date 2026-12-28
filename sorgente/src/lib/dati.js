@@ -150,12 +150,13 @@ export function eFilePerVita(testo) {
   }
 }
 
-/** Precisa voci già caricate, ma solo se sono ancora in "Altro": quello che hai sistemato a mano resta. */
+/** Precisa voci già caricate, ma solo se hanno ancora la categoria con cui sono arrivate: quello che hai sistemato a mano resta. */
 export function correggiArrivi({ correzioni = [] }) {
   const righe = leggi("Scadenza");
   let corrette = 0;
-  for (const nuova of correzioni) {
-    const riga = righe.find((r) => r.origine === nuova.origine && r.categoria === "Altro");
+  for (const { prima = "Altro", ...nuova } of correzioni) {
+    // `prima` è la categoria che la voce deve avere adesso: se l'hai già cambiata tu, resta la tua
+    const riga = righe.find((r) => r.origine === nuova.origine && r.categoria === prima);
     if (!riga) continue;
     Object.assign(riga, nuova);
     corrette += 1;
@@ -164,9 +165,28 @@ export function correggiArrivi({ correzioni = [] }) {
   return corrette;
 }
 
+/** Segna pagate le voci in attesa. La prova del pagamento conta come già vista, anche se l'avevi già segnata tu. */
+export function saldaArrivi({ pagamenti = [] }) {
+  if (!pagamenti.length) return 0;
+  const righe = leggi("Scadenza");
+  const visti = new Set(leggiVisti());
+  let saldate = 0;
+  for (const { origine, con, data } of pagamenti) {
+    const riga = righe.find((r) => r.origine === origine);
+    if (!riga) continue;
+    visti.add(con);
+    if (riga.stato === "Pagato") continue;
+    Object.assign(riga, { stato: "Pagato", data_pagamento: data });
+    saldate += 1;
+  }
+  if (saldate) scrivi("Scadenza", righe);
+  scrivi("visti", [...visti]);
+  return saldate;
+}
+
 /** Applica tutto quello che arriva, da un file o da un aggiornamento. Rifarlo non cambia nulla. */
 export function applicaArrivi(arrivi) {
-  const giorni = aggiungiMisure(arrivi.misure || []) + aggiungiInvestimenti(arrivi) + correggiArrivi(arrivi);
+  const giorni = aggiungiMisure(arrivi.misure || []) + aggiungiInvestimenti(arrivi) + correggiArrivi(arrivi) + saldaArrivi(arrivi);
   return { ...aggiungiArrivi(arrivi), giorni };
 }
 
