@@ -1,3 +1,4 @@
+import { MISURE, convertiMisura, valido } from "@/lib/salute";
 import { suggerisci } from "@/lib/suggerisci";
 
 /**
@@ -9,7 +10,8 @@ import { suggerisci } from "@/lib/suggerisci";
  *   sottotitolo
  *   corpo
  *
- * Il blocco "Vita Salute" porta invece i dati dell'app Salute: Passi 8.123, Peso 72,4 kg, Battito 58.
+ * Il blocco "Vita Salute" porta invece i dati dell'app Salute, una misura per riga: Passi 8.123, Peso 72,4 kg, Sonno 7:32.
+ * I nomi accettati sono in salute.js.
  */
 // la riga dopo deve essere la data: così un negozio che si chiama "Vita qualcosa" non apre un blocco
 const INIZIO = /^[ \t]*vita ([^\n:|]{2,30}?)[ \t]*\n(?=[^\n]*\b20\d\d\b)/im;
@@ -69,25 +71,40 @@ function leggiNegozio(fonte, righe) {
   return dopo?.[1].trim() || altra || "";
 }
 
-/** Passi, peso e battito di un giorno; null se non c'è nemmeno un valore plausibile. */
-function leggiMisure(testo) {
-  const valore = (nome, decimali, min, max) => {
-    const m = testo.match(new RegExp(String.raw`^\s*(?:${nome})\b[^\d\n]*(\d[\d.,]*)`, "im"));
-    if (!m) return null;
-    let n = m[1].replace(/[.,]$/, "");
-    if (!decimali && /^\d{1,3}([.,]\d{3})+$/.test(n)) n = n.replace(/[.,]/g, "");
-    const taglio = Math.max(n.lastIndexOf("."), n.lastIndexOf(","));
-    if (taglio >= 0) n = `${n.slice(0, taglio).replace(/[.,]/g, "")}.${n.slice(taglio + 1)}`;
-    const numero = Number(Number(n).toFixed(decimali));
-    return numero >= min && numero <= max ? numero : null;
-  };
-  const misure = {
-    passi: valore("passi|steps", 0, 1, 200000),
-    peso: valore("peso|weight", 1, 20, 400),
-    battito: valore("battito|heart rate", 0, 20, 250),
-  };
-  const trovate = Object.entries(misure).filter(([, v]) => v !== null);
-  return trovate.length ? Object.fromEntries(trovate) : null;
+const PAROLE = MISURE.flatMap((misura) => misura.parole.map((parola) => ({ parola, misura }))).sort((a, b) => b.parola.length - a.parola.length);
+
+/** Il numero scritto dal telefono, con punti e virgole all'italiana o all'inglese. */
+function leggiNumero(testo, misura) {
+  const migliaia = Number(testo.replace(/[.,]/g, ""));
+  if (!misura.decimali && /^\d{1,3}([.,]\d{3})+$/.test(testo) && migliaia <= misura.max) return migliaia;
+  const taglio = Math.max(testo.lastIndexOf("."), testo.lastIndexOf(","));
+  return taglio < 0 ? Number(testo) : Number(`${testo.slice(0, taglio).replace(/[.,]/g, "")}.${testo.slice(taglio + 1)}`);
+}
+
+/** "7:32", "7 h 32 min", "7,5 h", "452 min" o solo "452": sempre in minuti. */
+function leggiDurata(testo, misura) {
+  const orologio = testo.match(/^(\d{1,2}):(\d\d)/);
+  if (orologio) return Number(orologio[1]) * 60 + Number(orologio[2]);
+  const ore = testo.match(/^(\d+(?:[.,]\d+)?)\s*(?:h|hr|hrs|hours?|or[ae])\b\D*(\d+)?/i);
+  if (ore) return Number(ore[1].replace(",", ".")) * 60 + Number(ore[2] || 0);
+  return leggiNumero(testo.match(/^\d[\d.,]*\d|^\d/)[0], misura);
+}
+
+/** I dati di Salute di un giorno, una misura per riga; null se non c'è nemmeno un valore plausibile. */
+function leggiMisure(righe) {
+  const misure = {};
+  for (const riga of righe) {
+    const minuscola = riga.toLowerCase();
+    const trovata = PAROLE.find(({ parola }) => minuscola.startsWith(parola) && !/^[\p{L}\p{N}]/u.test(minuscola.slice(parola.length)));
+    // dopo il nome può esserci solo il valore: "Battito qualcosa 5" non è una misura che conosciamo
+    const valore = trovata && riga.slice(trovata.parola.length).match(/^[^\p{L}\d]*(\d.*)$/u)?.[1];
+    if (!valore) continue;
+    const { misura } = trovata;
+    const [, cifre, unita] = valore.match(/^(\d[\d.,]*\d|\d)\s*([\p{L}°]*)/u);
+    const v = misura.durata ? valido(misura, leggiDurata(valore, misura)) : convertiMisura(misura, leggiNumero(cifre, misura), unita);
+    if (v !== null) misure[misura.campo] = v;
+  }
+  return Object.keys(misure).length ? misure : null;
 }
 
 /** Restituisce { scadenze, fuori, misure }, o null se il testo non viene dall'automazione. */
@@ -104,7 +121,7 @@ export function leggiNotifiche(testo) {
     const quando = leggiData(righe[0]);
     const resto = righe.slice(1);
     if (/^salute$/i.test(fonte)) {
-      const valori = quando && leggiMisure(resto.join("\n"));
+      const valori = quando && leggiMisure(resto);
       if (valori) misure.push({ data: quando.data, ...valori });
       continue;
     }

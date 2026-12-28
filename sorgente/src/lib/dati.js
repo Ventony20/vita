@@ -4,12 +4,30 @@ import { toast } from "sonner";
  * Archivio dell'app: tutto resta nel localStorage di questo telefono, niente va in rete.
  * Ha la stessa forma dell'archivio che l'app usava prima (filter, create, update, delete).
  */
-const ENTITA = ["Scadenza", "Visita", "Veicolo", "Manutenzione", "Documento", "Contatto", "Misura", "Saldo", "Titolo"];
+const ENTITA = ["Scadenza", "Visita", "Veicolo", "Manutenzione", "Documento", "Contatto", "Misura", "Allenamento", "Saldo", "Titolo"];
 const PREFISSO = "vita:";
+
+/**
+ * Anni di misure sono tante righe con gli stessi campi: si salvano come tabella, che occupa molto meno.
+ * Prima riga i nomi, poi una riga al giorno: "data,passi,peso" / "2026-12-28,8123,72.4". L'id è la data.
+ */
+const inTabella = (righe) => {
+  const campi = ["data", ...new Set(righe.flatMap((r) => Object.keys(r)).filter((k) => !["data", "id", "created_date"].includes(k)))];
+  return [campi, ...righe.map((r) => campi.map((c) => r[c] ?? ""))].map((r) => r.join(",")).join("\n");
+};
+const daTabella = (testo) => {
+  const [campi, ...righe] = testo.split("\n").map((r) => r.split(","));
+  return righe.map((valori) => {
+    const riga = { id: valori[0], data: valori[0] };
+    for (let i = 1; i < campi.length; i += 1) if (valori[i]) riga[campi[i]] = Number(valori[i]);
+    return riga;
+  });
+};
 
 function leggi(entita) {
   const testo = localStorage.getItem(PREFISSO + entita);
   if (!testo) return [];
+  if (testo.startsWith("data")) return daTabella(testo);
   try {
     const righe = JSON.parse(testo);
     if (Array.isArray(righe)) return righe;
@@ -23,7 +41,7 @@ function leggi(entita) {
 
 function scrivi(entita, righe) {
   try {
-    localStorage.setItem(PREFISSO + entita, JSON.stringify(righe));
+    localStorage.setItem(PREFISSO + entita, entita === "Misura" ? inTabella(righe) : JSON.stringify(righe));
   } catch (errore) {
     toast.error("Spazio sul telefono finito: modifica non salvata. Fai subito un backup.");
     throw errore;
@@ -198,13 +216,30 @@ export function aggiungiMisure(misure) {
   const letture = new Map();
   misure.forEach((misura) => letture.set(misura.data, { ...letture.get(misura.data), ...misura }));
   for (const misura of letture.values()) {
-    const prima = giorni.get(misura.data) || { id: crypto.randomUUID(), created_date: new Date().toISOString() };
+    const prima = giorni.get(misura.data) || { id: misura.data };
     if (Object.entries(misura).every(([k, v]) => prima[k] === v)) continue;
     giorni.set(misura.data, { ...prima, ...misura });
     cambiati.add(misura.data);
   }
   if (cambiati.size) scrivi("Misura", [...giorni.values()]);
   return cambiati.size;
+}
+
+/** I dati dell'app Salute. Restituisce quante righe sono nuove o cambiate. */
+export const applicaSalute = ({ misure = [], allenamenti = [] }) => aggiungiMisure(misure) + aggiungiAllenamenti(allenamenti);
+
+/** Riaprire lo stesso archivio non crea doppioni: conta l'ora di inizio. Restituisce quanti sono nuovi o cambiati. */
+export function aggiungiAllenamenti(allenamenti) {
+  const righe = new Map(leggi("Allenamento").map((r) => [r.origine, r]));
+  let cambiati = 0;
+  for (const a of allenamenti) {
+    const prima = righe.get(a.origine);
+    if (prima && Object.entries(a).every(([k, v]) => prima[k] === v)) continue;
+    righe.set(a.origine, { id: a.origine, ...prima, ...a });
+    cambiati += 1;
+  }
+  if (cambiati) scrivi("Allenamento", [...righe.values()]);
+  return cambiati;
 }
 
 /** Saldi: uno per giorno. Titoli: uno per nome, con l'ultimo valore. Restituisce quante voci sono cambiate. */
@@ -243,7 +278,7 @@ export const segnaBackup = (giorno) => localStorage.setItem(PREFISSO + "backup",
 export const contaVoci = () =>
   ENTITA.reduce((totale, entita) => {
     try {
-      return totale + JSON.parse(localStorage.getItem(PREFISSO + entita) || "[]").length;
+      return totale + leggi(entita).length;
     } catch {
       return totale;
     }
@@ -270,7 +305,7 @@ export function leggiBackup(testo) {
     return null;
   }
   // i backup più vecchi non hanno queste sezioni
-  if (file?.dati && typeof file.dati === "object") ["Misura", "Saldo", "Titolo"].forEach((e) => (file.dati[e] ??= []));
+  if (file?.dati && typeof file.dati === "object") ["Misura", "Allenamento", "Saldo", "Titolo"].forEach((e) => (file.dati[e] ??= []));
   const semplice = (v) => v === null || ["string", "number", "boolean"].includes(typeof v);
   const valido =
     file?.app === "Vita" &&

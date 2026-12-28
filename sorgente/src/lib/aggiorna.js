@@ -4,7 +4,7 @@ export function avviaAggiornamenti() {
   navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
   document.addEventListener("visibilitychange", () => {
     // con una finestra aperta si aspetta: l'aggiornamento ricarica la pagina e si perderebbe ciò che stai scrivendo
-    if (document.visibilityState === "visible" && !document.querySelector('[role="dialog"]')) cercaAggiornamento();
+    if (document.visibilityState === "visible" && !document.querySelector('[role="dialog"], [role="alertdialog"]')) cercaAggiornamento();
   });
 }
 

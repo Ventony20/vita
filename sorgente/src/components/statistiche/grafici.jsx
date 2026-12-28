@@ -45,14 +45,14 @@ const assi = (formatoAsse, dominio) => [
 const MARGINI = { top: 6, right: 6, left: -10, bottom: 0 };
 
 /** Colonne: una serie, o due affiancate (la seconda in grigio). `scegli` riceve la riga toccata. */
-export function Colonne({ dati, serie = [{ chiave: "valore", nome: "" }], formato = euro, titolo = (r) => r.label, altezza = 200, evidenzia, scegli }) {
+export function Colonne({ dati, serie = [{ chiave: "valore", nome: "" }], formato = euro, titolo = (r) => r.label, altezza = 200, formatoAsse = breve, evidenzia, scegli }) {
   return (
     <>
       <Legenda serie={serie} />
       <div style={{ height: altezza }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={dati} margin={MARGINI} barCategoryGap="22%" barGap={2} onClick={scegli ? (e) => e?.activePayload && scegli(e.activePayload[0].payload) : undefined}>
-            {assi(breve, [0, "auto"])}
+            {assi(formatoAsse, [0, "auto"])}
             <Tooltip content={<Nota formato={formato} titolo={titolo} />} cursor={{ fill: "hsl(var(--border) / 0.35)" }} />
             {serie.map((s) => (
               <Bar key={s.chiave} dataKey={s.chiave} name={s.nome} fill={s.spenta ? SPENTO : ACCESO} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false}>

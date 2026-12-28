@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { dati } from "@/lib/dati";
 import { useCollection } from "@/hooks/use-collection";
 import { daysUntil, dueLabel, formatDate, todayISO } from "@/lib/vita";
+import { MISURE, media, nomeEsteso, testoMisura } from "@/lib/salute";
 import { cn } from "@/lib/utils";
 import PageHeader from "@/components/common/PageHeader";
 import StatTile from "@/components/common/StatTile";
@@ -12,8 +13,9 @@ import EmptyState from "@/components/common/EmptyState";
 import { RecordRow } from "@/components/common/RecordCard";
 import RowActions from "@/components/common/RowActions";
 import { Button } from "@/components/ui/button";
-import { CalendarPlus, HeartPulse, Plus } from "lucide-react";
+import { CalendarPlus, ChartColumn, HeartPulse, Plus } from "lucide-react";
 import { downloadDeadlinesICS } from "@/lib/ics";
+import CollegaSalute from "@/components/salute/CollegaSalute";
 import VisitaDialog from "@/components/salute/VisitaDialog";
 
 export const Route = createFileRoute("/_app/salute")({
@@ -57,32 +59,43 @@ function VisitaRow({ item, onEdit, onDelete }) {
   );
 }
 
-/** Gli ultimi valori arrivati dall'app Salute dell'iPhone. Senza dati non compare. */
-function DatiSalute() {
-  const { items } = useCollection("Misura", {}, { sort: "-data" });
-  if (!items.length) return null;
-  const numero = (v, unita = "") => `${v.toLocaleString("it-IT")}${unita}`;
-  const ultimo = (campo) => items.find((item) => item[campo]);
-  const settimana = items.filter((item) => item.passi && daysUntil(item.data) > -7);
-  const media = settimana.length ? Math.round(settimana.reduce((tot, item) => tot + item.passi, 0) / settimana.length) : 0;
-  const [passi, peso, battito] = ["passi", "peso", "battito"].map(ultimo);
+// quelle che si guardano più spesso; tutte le altre sono in Statistiche
+const IN_VISTA = ["passi", "sonno", "battito", "peso", "energia", "distanza", "esercizio", "hrv", "ossigeno"];
+
+/** L'ultimo valore di ogni misura principale arrivata dall'app Salute. */
+function DatiSalute({ misure }) {
+  if (!misure.length) return null;
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-      {passi ? (
-        <StatTile
-          label="Passi"
-          value={numero(passi.passi)}
-          hint={`${formatDate(passi.data)}${media ? ` · media 7 giorni ${numero(media)}` : ""}`}
-        />
-      ) : null}
-      {peso ? <StatTile label="Peso" value={numero(peso.peso, " kg")} hint={formatDate(peso.data)} /> : null}
-      {battito ? <StatTile label="Battito a riposo" value={numero(battito.battito, " bpm")} hint={formatDate(battito.data)} /> : null}
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        {IN_VISTA.map((campo) => {
+          const misura = MISURE.find((m) => m.campo === campo);
+          const ultima = misure.find((r) => typeof r[campo] === "number");
+          if (!ultima) return null;
+          const settimana = misure.filter((r) => typeof r[campo] === "number" && daysUntil(r.data) > -7).map((r) => r[campo]);
+          return (
+            <StatTile
+              key={campo}
+              label={nomeEsteso(misura)}
+              value={testoMisura(misura, ultima[campo])}
+              hint={`${formatDate(ultima.data)}${settimana.length > 1 ? ` · media 7 giorni ${testoMisura(misura, media(settimana))}` : ""}`}
+            />
+          );
+        })}
+      </div>
+      <Button asChild variant="outline" className="w-full">
+        <Link to="/statistiche" search={{ vista: "salute" }}>
+          <ChartColumn className="mr-2 h-4 w-4" />
+          Tutte le statistiche di Salute
+        </Link>
+      </Button>
     </div>
   );
 }
 
 function SalutePage() {
   const visite = useCollection("Visita", {}, { sort: "-data" });
+  const misure = useCollection("Misura", {}, { sort: "-data" });
   const [dialog, setDialog] = useState({ open: false, initial: null });
 
   const oggi = todayISO();
@@ -142,7 +155,9 @@ function SalutePage() {
         <StatTile label="Visite registrate" value={visite.items.length} hint="totale" />
       </div>
 
-      <DatiSalute />
+      <DatiSalute misure={misure.items} />
+
+      {misure.loading ? null : <CollegaSalute vuoto={misure.items.length === 0} onSaved={misure.reload} />}
 
       <RecordCard title="In programma" subtitle="Visite future e controlli periodici">
         {visite.loading ? (

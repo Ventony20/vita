@@ -18,7 +18,7 @@ avviaPosta();
 const giorno = () => new Date().toDateString();
 const aperta = giorno();
 document.addEventListener("visibilitychange", () => {
-  const staScrivendo = document.querySelector('[role="dialog"]');
+  const staScrivendo = document.querySelector('[role="dialog"], [role="alertdialog"]');
   if (!document.hidden && giorno() !== aperta && !staScrivendo) window.location.reload();
 });
 
