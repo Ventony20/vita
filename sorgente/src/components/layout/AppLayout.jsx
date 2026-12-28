@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import BackupPanel from "@/components/layout/BackupPanel";
+import { useSwipePagine } from "@/hooks/use-swipe-pagine";
 import { leggiNome } from "@/lib/dati";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -32,6 +33,8 @@ const NAV = [
   { to: "/documenti", label: "Documenti", icon: FileText },
   { to: "/rubrica", label: "Rubrica", icon: Contact },
 ];
+
+const PERCORSI = NAV.map((item) => item.to);
 
 const TAB_CLASS =
   "press relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold tracking-tight";
@@ -106,6 +109,10 @@ function Wordmark({ className }) {
 export default function AppLayout({ children }) {
   const isActive = useIsActive();
   const [moreOpen, setMoreOpen] = useState(false);
+
+  const navigate = useNavigate();
+  const attiva = NAV.findIndex((item) => isActive(item.to));
+  const pagina = useSwipePagine({ percorsi: PERCORSI, attiva, vai: (to) => navigate({ to }) });
 
   const nome = leggiNome();
   const initials = nome
@@ -189,14 +196,14 @@ export default function AppLayout({ children }) {
           </SheetTrigger>
         </header>
 
-        <main className="md:pl-[248px]">
-          <div className="mx-auto w-full max-w-[1180px] px-4 pb-32 pt-5 md:px-8 md:pb-16 md:pt-9">{children}</div>
+        <main className="overflow-x-clip md:pl-[248px]">
+          <div ref={pagina} className="mx-auto min-h-[calc(100dvh_-_4rem)] w-full max-w-[1180px] px-4 pb-32 pt-5 md:px-8 md:pb-16 md:pt-9">{children}</div>
         </main>
 
         {/* Barra galleggiante: a sinistra le sezioni, a destra il pulsante staccato, come su iOS */}
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 px-4 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)_-_0.5rem))] md:hidden">
           <nav className="glass pointer-events-auto flex h-[62px] min-w-0 flex-1 items-stretch rounded-full p-1">
-            <SezioniScorrevoli attiva={NAV.findIndex((item) => isActive(item.to))} />
+            <SezioniScorrevoli attiva={attiva} />
             <SheetTrigger asChild>
               <button
                 type="button"
