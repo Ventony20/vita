@@ -5,7 +5,7 @@ import { AREE, CATEGORIE, RICORRENZE } from "@/lib/vita";
  * Archivio dell'app: tutto resta nel localStorage di questo telefono, niente va in rete.
  * Ha la stessa forma dell'archivio che l'app usava prima (filter, create, update, delete).
  */
-const ENTITA = ["Scadenza", "Visita", "Veicolo", "Manutenzione", "Documento", "Contatto", "Misura"];
+const ENTITA = ["Scadenza", "Visita", "Veicolo", "Manutenzione", "Documento", "Contatto", "Misura", "Saldo", "Titolo"];
 const PREFISSO = "vita:";
 
 function leggi(entita) {
@@ -81,7 +81,14 @@ const TIPI_VISITA = ["Visita", "Esame", "Vaccino", "Terapia", "Altro"];
 const CAMPI_VISITA = ["origine", "tipo", "titolo", "medico", "struttura", "data", "prossima_data", "esito", "note"];
 const DATA = /^\d{4}-\d\d-\d\d$/;
 
-/** Restituisce { scadenze, visite } di un file "Vita-arrivi", o null se anche una sola voce non è valida. */
+const importo = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0;
+const soloCampi = (v, campi) => Object.keys(v).every((k) => campi.includes(k));
+const saldoValido = (v) =>
+  v && v.origine && DATA.test(v.data) && importo(v.investimenti) && importo(v.liquidita) && soloCampi(v, ["origine", "data", "investimenti", "liquidita"]);
+const titoloValido = (v) =>
+  v && v.origine && typeof v.nome === "string" && v.nome && (v.valore === undefined || importo(v.valore)) && soloCampi(v, ["origine", "nome", "valore"]);
+
+/** Restituisce { scadenze, visite, saldi, titoli } di un file "Vita-arrivi", o null se anche una sola voce non è valida. */
 export function leggiArrivi(testo) {
   let file;
   try {
@@ -91,7 +98,9 @@ export function leggiArrivi(testo) {
   }
   if (file?.app !== "Vita-arrivi" || !Array.isArray(file.scadenze)) return null;
   const visite = file.visite ?? [];
-  if (!Array.isArray(visite)) return null;
+  const { saldi = [], titoli = [] } = file;
+  if (![visite, saldi, titoli].every(Array.isArray)) return null;
+  if (!saldi.every(saldoValido) || !titoli.every(titoloValido)) return null;
   const valide = file.scadenze.every(
     (v) =>
       v && typeof v.origine === "string" && v.origine && v.titolo && DATA.test(v.data_scadenza) &&
@@ -106,7 +115,7 @@ export function leggiArrivi(testo) {
       (!v.prossima_data || DATA.test(v.prossima_data)) &&
       Object.entries(v).every(([k, x]) => CAMPI_VISITA.includes(k) && typeof x === "string")
   );
-  return valide && visiteValide ? { scadenze: file.scadenze, visite } : null;
+  return valide && visiteValide ? { scadenze: file.scadenze, visite, saldi, titoli } : null;
 }
 
 const fonte = (voce) => (voce.origine ? voce.origine.split(":")[0] : "a mano");
@@ -190,6 +199,25 @@ export function aggiungiMisure(misure) {
   return cambiati.size;
 }
 
+/** Saldi: uno per giorno. Titoli: uno per nome, con l'ultimo valore. Restituisce quante voci sono cambiate. */
+export function aggiungiInvestimenti({ saldi = [], titoli = [] }) {
+  const visti = new Set(leggiVisti());
+  const unisci = (entita, nuove, chiave) => {
+    const righe = leggi(entita);
+    const daFare = nuove.filter((v) => !visti.has(v.origine) && visti.add(v.origine));
+    for (const v of daFare) {
+      const riga = righe.find((r) => String(r[chiave]).toLowerCase() === v[chiave].toLowerCase());
+      if (riga) Object.assign(riga, v);
+      else righe.push({ ...v, id: crypto.randomUUID(), created_date: new Date().toISOString() });
+    }
+    if (daFare.length) scrivi(entita, righe);
+    return daFare.length;
+  };
+  const cambiate = unisci("Saldo", saldi, "data") + unisci("Titolo", titoli, "nome");
+  if (cambiate) scrivi("visti", [...visti]);
+  return cambiate;
+}
+
 /* --- backup --- */
 export const ultimoBackup = () => localStorage.getItem(PREFISSO + "backup") || "";
 export const segnaBackup = (giorno) => localStorage.setItem(PREFISSO + "backup", giorno);
@@ -221,8 +249,8 @@ export function leggiBackup(testo) {
   } catch {
     return null;
   }
-  // i backup fatti prima dei dati di Salute non hanno questa parte
-  if (file?.dati && typeof file.dati === "object") file.dati.Misura ??= [];
+  // i backup più vecchi non hanno queste sezioni
+  if (file?.dati && typeof file.dati === "object") ["Misura", "Saldo", "Titolo"].forEach((e) => (file.dati[e] ??= []));
   const semplice = (v) => v === null || ["string", "number", "boolean"].includes(typeof v);
   const valido =
     file?.app === "Vita" &&

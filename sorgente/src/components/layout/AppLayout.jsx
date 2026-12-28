@@ -14,6 +14,7 @@ import {
   Repeat,
   FileText,
   Contact,
+  TrendingUp,
   Plus,
   MoreHorizontal,
   ChevronRight,
@@ -27,6 +28,7 @@ const NAV = [
   { to: "/auto", label: "Auto", icon: Car },
   { to: "/salute", label: "Salute", icon: HeartPulse },
   { to: "/abbonamenti", label: "Abbonamenti", icon: Repeat },
+  { to: "/investimenti", label: "Investimenti", icon: TrendingUp },
   { to: "/documenti", label: "Documenti", icon: FileText },
   { to: "/rubrica", label: "Rubrica", icon: Contact },
 ];

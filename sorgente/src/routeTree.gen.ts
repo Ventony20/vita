@@ -15,6 +15,7 @@ import { Route as AppAbbonamentiRouteImport } from './routes/_app/abbonamenti'
 import { Route as AppAutoRouteImport } from './routes/_app/auto'
 import { Route as AppCasaRouteImport } from './routes/_app/casa'
 import { Route as AppDocumentiRouteImport } from './routes/_app/documenti'
+import { Route as AppInvestimentiRouteImport } from './routes/_app/investimenti'
 import { Route as AppRubricaRouteImport } from './routes/_app/rubrica'
 import { Route as AppSaluteRouteImport } from './routes/_app/salute'
 import { Route as AppScadenzeRouteImport } from './routes/_app/scadenze'
@@ -49,6 +50,11 @@ const AppDocumentiRoute = AppDocumentiRouteImport.update({
   path: '/documenti',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInvestimentiRoute = AppInvestimentiRouteImport.update({
+  id: '/investimenti',
+  path: '/investimenti',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRubricaRoute = AppRubricaRouteImport.update({
   id: '/rubrica',
   path: '/rubrica',
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/auto': typeof AppAutoRoute
   '/casa': typeof AppCasaRoute
   '/documenti': typeof AppDocumentiRoute
+  '/investimenti': typeof AppInvestimentiRoute
   '/rubrica': typeof AppRubricaRoute
   '/salute': typeof AppSaluteRoute
   '/scadenze': typeof AppScadenzeRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/auto': typeof AppAutoRoute
   '/casa': typeof AppCasaRoute
   '/documenti': typeof AppDocumentiRoute
+  '/investimenti': typeof AppInvestimentiRoute
   '/rubrica': typeof AppRubricaRoute
   '/salute': typeof AppSaluteRoute
   '/scadenze': typeof AppScadenzeRoute
@@ -99,6 +107,7 @@ export interface FileRoutesById {
   '/_app/auto': typeof AppAutoRoute
   '/_app/casa': typeof AppCasaRoute
   '/_app/documenti': typeof AppDocumentiRoute
+  '/_app/investimenti': typeof AppInvestimentiRoute
   '/_app/rubrica': typeof AppRubricaRoute
   '/_app/salute': typeof AppSaluteRoute
   '/_app/scadenze': typeof AppScadenzeRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
     | '/auto'
     | '/casa'
     | '/documenti'
+    | '/investimenti'
     | '/rubrica'
     | '/salute'
     | '/scadenze'
@@ -123,6 +133,7 @@ export interface FileRouteTypes {
     | '/auto'
     | '/casa'
     | '/documenti'
+    | '/investimenti'
     | '/rubrica'
     | '/salute'
     | '/scadenze'
@@ -135,6 +146,7 @@ export interface FileRouteTypes {
     | '/_app/auto'
     | '/_app/casa'
     | '/_app/documenti'
+    | '/_app/investimenti'
     | '/_app/rubrica'
     | '/_app/salute'
     | '/_app/scadenze'
@@ -190,6 +202,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDocumentiRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/investimenti': {
+      id: '/_app/investimenti'
+      path: '/investimenti'
+      fullPath: '/investimenti'
+      preLoaderRoute: typeof AppInvestimentiRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/rubrica': {
       id: '/_app/rubrica'
       path: '/rubrica'
@@ -226,6 +245,7 @@ interface AppRouteChildren {
   AppAutoRoute: typeof AppAutoRoute
   AppCasaRoute: typeof AppCasaRoute
   AppDocumentiRoute: typeof AppDocumentiRoute
+  AppInvestimentiRoute: typeof AppInvestimentiRoute
   AppRubricaRoute: typeof AppRubricaRoute
   AppSaluteRoute: typeof AppSaluteRoute
   AppScadenzeRoute: typeof AppScadenzeRoute
@@ -238,6 +258,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAutoRoute: AppAutoRoute,
   AppCasaRoute: AppCasaRoute,
   AppDocumentiRoute: AppDocumentiRoute,
+  AppInvestimentiRoute: AppInvestimentiRoute,
   AppRubricaRoute: AppRubricaRoute,
   AppSaluteRoute: AppSaluteRoute,
   AppScadenzeRoute: AppScadenzeRoute,
