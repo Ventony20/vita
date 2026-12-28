@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChartColumn, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { dati } from "@/lib/dati";
 import { useCollection } from "@/hooks/use-collection";
 import { formatEuro, sum, todayISO } from "@/lib/vita";
@@ -206,6 +206,15 @@ function SpesePage() {
         <StatTile label="Totale anno" value={formatEuro(totaleAnno)} hint={anno} onClick={() => apri(12)} />
         <DaPagare label="Ancora da pagare" tone="warn" items={items} onChange={reload} />
       </div>
+
+      <Link to="/statistiche" className="card-surface press flex items-center gap-3 p-4">
+        <ChartColumn className="h-5 w-5 shrink-0 text-brand" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-foreground">Statistiche approfondite</span>
+          <span className="block text-xs text-muted-foreground">Negozi, abitudini, confronti e previsioni</span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </Link>
 
       {unMese ? (
         <div ref={grafico} className="flex scroll-mt-20 items-center justify-between">

@@ -16,6 +16,7 @@ import {
   FileText,
   Contact,
   TrendingUp,
+  ChartColumn,
   Plus,
   MoreHorizontal,
   ChevronRight,
@@ -25,6 +26,7 @@ const NAV = [
   { to: "/", label: "Panoramica", breve: "Oggi", icon: LayoutGrid },
   { to: "/scadenze", label: "Scadenze", icon: CalendarClock },
   { to: "/spese", label: "Spese", icon: Wallet },
+  { to: "/statistiche", label: "Statistiche", icon: ChartColumn },
   { to: "/casa", label: "Casa", icon: Home },
   { to: "/auto", label: "Auto", icon: Car },
   { to: "/salute", label: "Salute", icon: HeartPulse },
@@ -39,6 +41,7 @@ const TAB_CLASS =
 
 // Sul telefono Oggi sta al centro: la barra e lo swipe seguono quest'ordine.
 const BARRA = [
+  "/rubrica",
   "/documenti",
   "/auto",
   "/casa",
@@ -46,9 +49,9 @@ const BARRA = [
   "/",
   "/spese",
   "/investimenti",
+  "/statistiche",
   "/abbonamenti",
   "/salute",
-  "/rubrica",
 ].map((to) => NAV.find((item) => item.to === to));
 const PERCORSI = BARRA.map((item) => item.to);
 

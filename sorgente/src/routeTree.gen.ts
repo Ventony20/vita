@@ -20,6 +20,7 @@ import { Route as AppRubricaRouteImport } from './routes/_app/rubrica'
 import { Route as AppSaluteRouteImport } from './routes/_app/salute'
 import { Route as AppScadenzeRouteImport } from './routes/_app/scadenze'
 import { Route as AppSpeseRouteImport } from './routes/_app/spese'
+import { Route as AppStatisticheRouteImport } from './routes/_app/statistiche'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -75,6 +76,11 @@ const AppSpeseRoute = AppSpeseRouteImport.update({
   path: '/spese',
   getParentRoute: () => AppRoute,
 } as any)
+const AppStatisticheRoute = AppStatisticheRouteImport.update({
+  id: '/statistiche',
+  path: '/statistiche',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/salute': typeof AppSaluteRoute
   '/scadenze': typeof AppScadenzeRoute
   '/spese': typeof AppSpeseRoute
+  '/statistiche': typeof AppStatisticheRoute
 }
 export interface FileRoutesByTo {
   '/abbonamenti': typeof AppAbbonamentiRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/salute': typeof AppSaluteRoute
   '/scadenze': typeof AppScadenzeRoute
   '/spese': typeof AppSpeseRoute
+  '/statistiche': typeof AppStatisticheRoute
   '/': typeof AppIndexRoute
 }
 export interface FileRoutesById {
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/_app/salute': typeof AppSaluteRoute
   '/_app/scadenze': typeof AppScadenzeRoute
   '/_app/spese': typeof AppSpeseRoute
+  '/_app/statistiche': typeof AppStatisticheRoute
   '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/salute'
     | '/scadenze'
     | '/spese'
+    | '/statistiche'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/abbonamenti'
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/salute'
     | '/scadenze'
     | '/spese'
+    | '/statistiche'
     | '/'
   id:
     | '__root__'
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | '/_app/salute'
     | '/_app/scadenze'
     | '/_app/spese'
+    | '/_app/statistiche'
     | '/_app/'
   fileRoutesById: FileRoutesById
 }
@@ -237,6 +249,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSpeseRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/statistiche': {
+      id: '/_app/statistiche'
+      path: '/statistiche'
+      fullPath: '/statistiche'
+      preLoaderRoute: typeof AppStatisticheRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -250,6 +269,7 @@ interface AppRouteChildren {
   AppSaluteRoute: typeof AppSaluteRoute
   AppScadenzeRoute: typeof AppScadenzeRoute
   AppSpeseRoute: typeof AppSpeseRoute
+  AppStatisticheRoute: typeof AppStatisticheRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
@@ -263,6 +283,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSaluteRoute: AppSaluteRoute,
   AppScadenzeRoute: AppScadenzeRoute,
   AppSpeseRoute: AppSpeseRoute,
+  AppStatisticheRoute: AppStatisticheRoute,
   AppIndexRoute: AppIndexRoute,
 }
 
