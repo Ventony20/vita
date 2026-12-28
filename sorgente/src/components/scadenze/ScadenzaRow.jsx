@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { areaMeta, daysUntil, deadlineTone, dueLabel, formatDate, formatEuro } from "@/lib/vita";
+import { areaMeta, daysUntil, deadlineTone, dueLabel, formatDate, formatEuro, todayISO } from "@/lib/vita";
 import { RecordRow } from "@/components/common/RecordCard";
 import RowActions from "@/components/common/RowActions";
 
@@ -11,14 +11,16 @@ const TONE_TEXT = {
   paid: "text-brand",
 };
 
-export default function ScadenzaRow({ item, onEdit, onDelete, onToggle }) {
+export default function ScadenzaRow({ item, onEdit, onDelete, onToggle, esteso }) {
   const paid = item.stato === "Pagato";
   const days = daysUntil(item.data_scadenza);
   const tone = deadlineTone(days, paid);
   const area = areaMeta(item.area);
+  const altroAnno = item.data_scadenza?.slice(0, 4) !== todayISO().slice(0, 4);
 
   return (
     <RecordRow
+      esteso={esteso}
       leading={
         <button
           type="button"
@@ -35,10 +37,10 @@ export default function ScadenzaRow({ item, onEdit, onDelete, onToggle }) {
         </button>
       }
       title={item.titolo}
-      meta={`${area.label}${item.categoria ? ` · ${item.categoria}` : ""} · ${formatDate(item.data_scadenza)}`}
+      meta={`${area.label}${item.categoria && !esteso ? ` · ${item.categoria}` : ""} · ${formatDate(item.data_scadenza, altroAnno ? { year: "numeric" } : {})}`}
       right={
         <>
-          <p className="tabular text-sm font-semibold text-foreground">{formatEuro(item.importo)}</p>
+          <p className="tabular text-sm font-semibold text-foreground">{formatEuro(item.importo, Number.isInteger(Number(item.importo) || 0) ? 0 : 2)}</p>
           <p className={cn("text-[11px] font-medium", TONE_TEXT[tone])}>{paid ? "pagato" : dueLabel(days)}</p>
         </>
       }

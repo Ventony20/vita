@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 export default function RecordCard({ title, subtitle, action, children, className }) {
   return (
     <section className={className || "card-surface overflow-hidden"}>
@@ -15,13 +17,13 @@ export default function RecordCard({ title, subtitle, action, children, classNam
   );
 }
 
-export function RecordRow({ leading, title, meta, right, actions }) {
+export function RecordRow({ leading, title, meta, right, actions, esteso }) {
   return (
     <div className="flex items-center gap-3 border-t border-border px-4 py-3 first:border-t-0 sm:px-5">
       {leading}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-foreground">{title}</p>
-        {meta ? <p className="truncate text-xs text-muted-foreground">{meta}</p> : null}
+        <p className={cn("text-sm font-medium text-foreground", !esteso && "truncate")}>{title}</p>
+        {meta ? <p className={cn("text-xs text-muted-foreground", !esteso && "truncate")}>{meta}</p> : null}
       </div>
       {right ? <div className="shrink-0 text-right">{right}</div> : null}
       {actions}

@@ -6,6 +6,7 @@ import { useCollection } from "@/hooks/use-collection";
 import { AREE, formatEuro, sum, todayISO } from "@/lib/vita";
 import PageHeader from "@/components/common/PageHeader";
 import StatTile from "@/components/common/StatTile";
+import DaPagare from "@/components/scadenze/DaPagare";
 import RecordCard from "@/components/common/RecordCard";
 import EmptyState from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -83,7 +84,7 @@ function ScadenzePage() {
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatTile label="Da pagare" value={formatEuro(sum(aperte))} hint={`${aperte.length} voci aperte`} />
+        <DaPagare items={items} onChange={reload} />
         <StatTile
           label="In ritardo"
           value={aperte.filter((item) => item.data_scadenza < oggi).length}

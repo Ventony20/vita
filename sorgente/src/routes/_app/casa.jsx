@@ -6,6 +6,7 @@ import { useCollection } from "@/hooks/use-collection";
 import { formatEuro, sum, todayISO } from "@/lib/vita";
 import PageHeader from "@/components/common/PageHeader";
 import StatTile from "@/components/common/StatTile";
+import DaPagare from "@/components/scadenze/DaPagare";
 import RecordCard from "@/components/common/RecordCard";
 import EmptyState from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,6 @@ function CasaPage() {
 
   const oggi = todayISO();
   const mese = oggi.slice(0, 7);
-  const aperte = scadenze.items.filter((item) => item.stato !== "Pagato");
   const prossime = manutenzioni.items.filter((item) => item.prossima_data && item.prossima_data >= oggi);
 
   async function toggleScadenza(item) {
@@ -66,7 +66,7 @@ function CasaPage() {
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatTile label="Da pagare" value={formatEuro(sum(aperte))} hint={`${aperte.length} voci aperte`} />
+        <DaPagare items={scadenze.items} onChange={scadenze.reload} />
         <StatTile
           label="Questo mese"
           value={formatEuro(sum(scadenze.items.filter((item) => item.data_scadenza?.startsWith(mese))))}

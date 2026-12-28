@@ -109,7 +109,7 @@ export default function MonthCompareCard({ mese, precedente, totale, precedenteT
         )}
       </div>
 
-      <p className="mt-3 text-[10px] text-muted-foreground">Barra colorata = questo mese · barra grigia = mese scorso</p>
+      <p className="mt-3 text-[10px] text-muted-foreground">Barra colorata = {mese} · barra grigia = {precedente}</p>
     </div>
   );
 }

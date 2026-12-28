@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TONES = {
@@ -8,12 +8,19 @@ const TONES = {
   danger: "text-destructive",
 };
 
-export default function StatTile({ label, value, hint, tone = "default", delta }) {
+export default function StatTile({ label, value, hint, tone = "default", delta, onClick }) {
   const hasDelta = typeof delta === "number" && Number.isFinite(delta);
+  const Riquadro = onClick ? "button" : "div";
 
   return (
-    <div className="card-surface p-4">
-      <p className="label-caps">{label}</p>
+    <Riquadro
+      {...(onClick ? { type: "button", onClick } : {})}
+      className={cn("card-surface p-4 text-left", onClick && "flex w-full flex-col items-stretch justify-start transition-colors active:bg-secondary/60")}
+    >
+      <p className="label-caps flex items-center justify-between gap-1">
+        {label}
+        {onClick ? <ChevronRight className="h-3.5 w-3.5 shrink-0" /> : null}
+      </p>
       <p className={cn("tabular mt-2 font-display text-2xl font-bold leading-none tracking-tight", TONES[tone])}>
         {value}
       </p>
@@ -30,6 +37,6 @@ export default function StatTile({ label, value, hint, tone = "default", delta }
           <span className="font-normal text-muted-foreground">vs mese scorso</span>
         </p>
       ) : null}
-    </div>
+    </Riquadro>
   );
 }

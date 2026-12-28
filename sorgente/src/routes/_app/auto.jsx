@@ -7,6 +7,7 @@ import { daysUntil, dueLabel, formatDate, formatEuro, sum, todayISO } from "@/li
 import { cn } from "@/lib/utils";
 import PageHeader from "@/components/common/PageHeader";
 import StatTile from "@/components/common/StatTile";
+import DaPagare from "@/components/scadenze/DaPagare";
 import RecordCard from "@/components/common/RecordCard";
 import EmptyState from "@/components/common/EmptyState";
 import RowActions from "@/components/common/RowActions";
@@ -53,7 +54,6 @@ function AutoPage() {
   const [manutenzioneDialog, setManutenzioneDialog] = useState({ open: false, initial: null });
 
   const oggi = todayISO();
-  const aperte = scadenze.items.filter((item) => item.stato !== "Pagato");
   const prossimaAssicurazione = veicoli.items
     .map((veicolo) => veicolo.assicurazione_scadenza)
     .filter((data) => data && data >= oggi)
@@ -100,7 +100,7 @@ function AutoPage() {
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatTile label="Da pagare" value={formatEuro(sum(aperte))} hint={`${aperte.length} voci aperte`} />
+        <DaPagare items={scadenze.items} onChange={scadenze.reload} />
         <StatTile
           label="Assicurazione"
           value={prossimaAssicurazione ? formatDate(prossimaAssicurazione) : "—"}

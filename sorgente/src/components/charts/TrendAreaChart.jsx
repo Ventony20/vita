@@ -20,7 +20,7 @@ function ChartTooltip({ active, payload, label }) {
   );
 }
 
-export default function TrendAreaChart({ data = [], title = "Andamento spese", sub = "Ultimi 6 mesi" }) {
+export default function TrendAreaChart({ data = [], title = "Andamento spese", sub = "Ultimi 6 mesi", ogni = "al mese" }) {
   const total = data.reduce((acc, item) => acc + item.totale, 0);
   const average = data.length ? total / data.length : 0;
 
@@ -33,7 +33,7 @@ export default function TrendAreaChart({ data = [], title = "Andamento spese", s
         </div>
         <div className="text-right">
           <p className="tabular font-display text-lg font-bold leading-none tracking-tight">{formatEuro(total)}</p>
-          <p className="mt-1 text-[11px] text-muted-foreground">media {formatEuro(average)}</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">media {formatEuro(average)} {ogni}</p>
         </div>
       </div>
 
