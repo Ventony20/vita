@@ -8,8 +8,7 @@ const fermo = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 
 /**
  * Cambia sezione scorrendo la pagina di lato: il dito verso sinistra porta alla sezione
- * successiva della barra, verso destra alla precedente. Dalla prima, che non ne ha una
- * precedente, entrambi i versi portano alla seconda.
+ * successiva della barra, verso destra alla precedente.
  * Restituisce il ref da mettere sul contenuto della pagina.
  */
 export function useSwipePagine({ percorsi, attiva, vai }) {
@@ -40,7 +39,7 @@ export function useSwipePagine({ percorsi, attiva, vai }) {
     const meta = (dx) => {
       const { percorsi: lista, attiva: qui } = stato.current;
       if (qui < 0) return undefined;
-      return lista[dx < 0 ? qui + 1 : qui === 0 ? 1 : qui - 1];
+      return lista[dx < 0 ? qui + 1 : qui - 1];
     };
 
     const torna = () => {

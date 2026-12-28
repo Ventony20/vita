@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import BackupPanel from "@/components/layout/BackupPanel";
 import { useSwipePagine } from "@/hooks/use-swipe-pagine";
@@ -34,13 +34,26 @@ const NAV = [
   { to: "/rubrica", label: "Rubrica", icon: Contact },
 ];
 
-const PERCORSI = NAV.map((item) => item.to);
-
 const TAB_CLASS =
   "press relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold tracking-tight";
 
-// l'elenco completo di "Altro" salta quelle che si vedono già all'apertura
-const EXTRA = NAV.slice(4);
+// Sul telefono Oggi sta al centro: la barra e lo swipe seguono quest'ordine.
+const BARRA = [
+  "/documenti",
+  "/auto",
+  "/casa",
+  "/scadenze",
+  "/",
+  "/spese",
+  "/investimenti",
+  "/abbonamenti",
+  "/salute",
+  "/rubrica",
+].map((to) => NAV.find((item) => item.to === to));
+const PERCORSI = BARRA.map((item) => item.to);
+
+// "Altro" elenca le sezioni che non si vedono già intere all'apertura
+const EXTRA = NAV.filter((item) => !["/scadenze", "/", "/spese"].includes(item.to));
 
 // larghezza fissa di ogni voce, in px: la selezione scivola di questo passo
 const PASSO = 64;
@@ -52,13 +65,20 @@ function SezioniScorrevoli({ attiva }) {
   const riga = useRef(null);
   const prima = useRef(true);
 
+  const centro = (el) => BORDO + (attiva + 0.5) * PASSO - el.clientWidth / 2;
+
+  // all'apertura la barra è già sulla sezione giusta, senza scorrere
+  useLayoutEffect(() => {
+    if (attiva >= 0) riga.current.scrollLeft = centro(riga.current);
+  }, []);
+
   useEffect(() => {
     const el = riga.current;
     if (attiva < 0) return;
     const fermo = prima.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     prima.current = false;
     const vai = () =>
-      el.scrollTo({ left: BORDO + (attiva + 0.5) * PASSO - el.clientWidth / 2, behavior: fermo ? "auto" : "smooth" });
+      el.scrollTo({ left: centro(el), behavior: fermo ? "auto" : "smooth" });
     // dopo il cambio pagina: il ritorno in cima che fa il router interromperebbe lo scorrimento
     const attesa = setTimeout(vai, fermo ? 0 : 80);
     return () => clearTimeout(attesa);
@@ -74,7 +94,7 @@ function SezioniScorrevoli({ attiva }) {
             style={{ left: BORDO, width: PASSO, transform: `translateX(${attiva * PASSO}px)` }}
           />
         ) : null}
-        {NAV.map((item, index) => {
+        {BARRA.map((item, index) => {
           const active = index === attiva;
           return (
             <Link
@@ -111,7 +131,7 @@ export default function AppLayout({ children }) {
   const [moreOpen, setMoreOpen] = useState(false);
 
   const navigate = useNavigate();
-  const attiva = NAV.findIndex((item) => isActive(item.to));
+  const attiva = BARRA.findIndex((item) => isActive(item.to));
   const pagina = useSwipePagine({ percorsi: PERCORSI, attiva, vai: (to) => navigate({ to }) });
 
   const nome = leggiNome();
