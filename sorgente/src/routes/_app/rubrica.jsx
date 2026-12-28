@@ -81,7 +81,7 @@ function RubricaPage() {
                   {item.telefono ? (
                     <a
                       href={`tel:${item.telefono}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:border-brand/50"
+                      className="inline-flex items-center gap-1.5 glass-fill press rounded-full px-3 py-1.5 text-xs font-medium text-foreground"
                     >
                       <Phone className="h-3.5 w-3.5 text-brand" />
                       {item.telefono}
@@ -90,7 +90,7 @@ function RubricaPage() {
                   {item.email ? (
                     <a
                       href={`mailto:${item.email}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:border-brand/50"
+                      className="inline-flex items-center gap-1.5 glass-fill press rounded-full px-3 py-1.5 text-xs font-medium text-foreground"
                     >
                       <Mail className="h-3.5 w-3.5 text-brand" />
                       {item.email}

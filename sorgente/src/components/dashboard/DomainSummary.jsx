@@ -13,7 +13,7 @@ export default function DomainSummary({ items = [] }) {
           <Link
             key={item.label}
             to={item.to}
-            className="flex items-center gap-3 px-5 py-4 transition-colors first:rounded-t-3xl last:rounded-b-3xl hover:bg-secondary/60"
+            className="flex items-center gap-3 px-5 py-4 transition-colors first:rounded-t-[1.75rem] last:rounded-b-[1.75rem] hover:bg-white/5"
           >
             <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.soft}`}>
               <Icon className={`h-[18px] w-[18px] ${item.text}`} strokeWidth={2} />

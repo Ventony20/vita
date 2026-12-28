@@ -40,6 +40,9 @@ const TABS = [
   { to: "/casa", label: "Casa", icon: Home },
 ];
 
+const TAB_CLASS =
+  "press relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold tracking-tight";
+
 const TAB_PATHS = TABS.map((tab) => tab.to);
 const EXTRA = NAV.filter((item) => !TAB_PATHS.includes(item.to));
 
@@ -60,6 +63,10 @@ export default function AppLayout({ children }) {
   const isActive = useIsActive();
   const [moreOpen, setMoreOpen] = useState(false);
 
+  // le sezioni fuori dalla barra stanno sotto "Altro"
+  const indice = TABS.findIndex((tab) => isActive(tab.to));
+  const tabAttiva = indice === -1 ? TABS.length : indice;
+
   const nome = leggiNome();
   const initials = nome
     .split(" ")
@@ -71,8 +78,8 @@ export default function AppLayout({ children }) {
 
   return (
     <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-      <div className="min-h-screen bg-background">
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[236px] flex-col border-r border-border/70 bg-card/60 px-4 py-6 backdrop-blur-xl md:flex">
+      <div className="min-h-screen">
+        <aside className="glass fixed inset-y-3 left-3 z-30 hidden w-[236px] flex-col rounded-[2rem] px-4 py-6 md:flex">
           <Link to="/" className="px-2 py-1">
             <Wordmark className="text-2xl" />
           </Link>
@@ -85,10 +92,10 @@ export default function AppLayout({ children }) {
                   key={item.to}
                   to={item.to}
                   className={cn(
-                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                    "flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium transition-colors",
                     active
-                      ? "bg-brand/12 text-brand"
-                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                      ? "glass-lens text-brand"
+                      : "text-muted-foreground hover:bg-white/8 hover:text-foreground"
                   )}
                 >
                   <item.icon
@@ -104,7 +111,7 @@ export default function AppLayout({ children }) {
           <div className="mt-4 space-y-4 border-t border-border/70 pt-4">
             <Link
               to="/scadenze"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+              className="flex w-full items-center justify-center gap-2 glass-tint press rounded-full bg-primary px-3 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
               <Plus className="h-4 w-4" />
               Aggiungi
@@ -118,7 +125,7 @@ export default function AppLayout({ children }) {
                 <button
                   type="button"
                   aria-label="Nome e backup"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
                 >
                   <MoreHorizontal className="h-4 w-4" />
                 </button>
@@ -127,7 +134,7 @@ export default function AppLayout({ children }) {
           </div>
         </aside>
 
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border/60 bg-background/70 px-4 pb-2.5 pt-[calc(0.65rem_+_env(safe-area-inset-top))] backdrop-blur-xl md:hidden">
+        <header className="scroll-edge sticky top-0 z-20 flex items-center justify-between px-4 pb-1.5 pt-[calc(0.5rem_+_env(safe-area-inset-top))] md:hidden">
           <Link to="/">
             <Wordmark className="text-xl" />
           </Link>
@@ -135,55 +142,59 @@ export default function AppLayout({ children }) {
             <button
               type="button"
               aria-label="Altro"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-foreground"
+              className="glass press flex h-11 w-11 items-center justify-center rounded-full text-[13px] font-semibold text-foreground"
             >
               {initials || <MoreHorizontal className="h-5 w-5" />}
             </button>
           </SheetTrigger>
         </header>
 
-        <main className="md:pl-[236px]">
+        <main className="md:pl-[248px]">
           <div className="mx-auto w-full max-w-[1180px] px-4 pb-32 pt-5 md:px-8 md:pb-16 md:pt-9">{children}</div>
         </main>
 
-        <Link
-          to="/scadenze"
-          aria-label="Aggiungi scadenza"
-          className="fixed bottom-[calc(5.4rem_+_env(safe-area-inset-bottom))] right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-brand/40 md:hidden"
-        >
-          <Plus className="h-6 w-6" strokeWidth={2.4} />
-        </Link>
-
-        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border/70 bg-card/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
-          {TABS.map((item) => {
-            const active = isActive(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={cn(
-                  "flex flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] font-medium tracking-wide transition-colors",
-                  active ? "text-brand" : "text-muted-foreground"
-                )}
+        {/* Barra galleggiante: a sinistra le sezioni, a destra il pulsante staccato, come su iOS */}
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 px-4 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)_-_0.5rem))] md:hidden">
+          <nav className="glass pointer-events-auto relative grid h-[62px] min-w-0 flex-1 grid-cols-5 rounded-full p-1">
+            <span
+              aria-hidden="true"
+              className="tab-lens glass-lens absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/5)] rounded-full transition-transform duration-500 ease-[cubic-bezier(0.3,1.35,0.5,1)]"
+              style={{ transform: `translateX(${tabAttiva * 100}%)` }}
+            />
+            {TABS.map((item, index) => {
+              const active = index === tabAttiva;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={cn(TAB_CLASS, active ? "text-brand" : "text-foreground/85")}
+                >
+                  <item.icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
+                  {item.label}
+                </Link>
+              );
+            })}
+            <SheetTrigger asChild>
+              <button
+                type="button"
+                className={cn(TAB_CLASS, tabAttiva === TABS.length ? "text-brand" : "text-foreground/85")}
               >
-                <item.icon className={cn("h-[22px] w-[22px]", active && "text-brand")} strokeWidth={active ? 2.4 : 2} />
-                {item.label}
-              </Link>
-            );
-          })}
-          <SheetTrigger asChild>
-            <button
-              type="button"
-              className="flex flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] font-medium tracking-wide text-muted-foreground"
-            >
-              <MoreHorizontal className="h-[22px] w-[22px]" strokeWidth={2} />
-              Altro
-            </button>
-          </SheetTrigger>
-        </nav>
+                <MoreHorizontal className="h-[22px] w-[22px]" strokeWidth={2} />
+                Altro
+              </button>
+            </SheetTrigger>
+          </nav>
+          <Link
+            to="/scadenze"
+            aria-label="Aggiungi scadenza"
+            className="glass-tint press pointer-events-auto flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+          >
+            <Plus className="h-6 w-6" strokeWidth={2.4} />
+          </Link>
+        </div>
       </div>
 
-      <SheetContent side="right" className="w-[88%] max-w-xs overflow-y-auto border-border/70 bg-card px-4 pt-[calc(1.5rem_+_env(safe-area-inset-top))]">
+      <SheetContent side="right" className="w-[88%] max-w-xs overflow-y-auto px-4 pt-6">
         <SheetHeader className="px-1 text-left">
           <SheetTitle className="font-display text-lg">Altro</SheetTitle>
         </SheetHeader>
@@ -193,7 +204,7 @@ export default function AppLayout({ children }) {
               key={item.to}
               to={item.to}
               onClick={() => setMoreOpen(false)}
-              className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+              className="flex items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-foreground transition-colors hover:bg-white/10 active:bg-white/10"
             >
               <item.icon className="h-[18px] w-[18px] text-muted-foreground" />
               <span className="flex-1">{item.label}</span>

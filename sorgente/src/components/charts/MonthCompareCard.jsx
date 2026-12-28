@@ -45,7 +45,7 @@ export default function MonthCompareCard({ mese, precedente, totale, precedenteT
             <span className="capitalize text-muted-foreground">{mese}</span>
             <span className="tabular font-semibold text-foreground">{formatEuro(totale)}</span>
           </div>
-          <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-secondary">
+          <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-white/10">
             <div
               className="h-full rounded-full"
               style={{
@@ -60,7 +60,7 @@ export default function MonthCompareCard({ mese, precedente, totale, precedenteT
             <span className="capitalize text-muted-foreground">{precedente}</span>
             <span className="tabular font-medium text-muted-foreground">{formatEuro(precedenteTotale)}</span>
           </div>
-          <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-secondary">
+          <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-white/10">
             <div
               className="h-full rounded-full bg-muted-foreground/40"
               style={{ width: `${Math.max((precedenteTotale / maxTotale) * 100, 3)}%` }}
@@ -89,13 +89,13 @@ export default function MonthCompareCard({ mese, precedente, totale, precedenteT
                     </span>
                   </div>
                   <div className="mt-1 flex flex-col gap-1">
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                       <div
                         className="h-full rounded-full"
                         style={{ width: `${(riga.attuale / maxRiga) * 100}%`, backgroundColor: riga.color }}
                       />
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary/60">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/5">
                       <div
                         className="h-full rounded-full bg-muted-foreground/35"
                         style={{ width: `${(riga.precedente / maxRiga) * 100}%` }}

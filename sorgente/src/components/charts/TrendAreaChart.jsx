@@ -13,7 +13,7 @@ import { formatEuro } from "@/lib/vita";
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl border border-border bg-popover px-3 py-2 text-xs shadow-xl">
+    <div className="glass-thick rounded-2xl px-3 py-2 text-xs">
       <p className="font-medium capitalize text-muted-foreground">{label}</p>
       <p className="tabular mt-0.5 text-sm font-semibold text-foreground">{formatEuro(payload[0].value)}</p>
     </div>

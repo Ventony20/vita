@@ -23,7 +23,7 @@ export default function CategoryRanking({ items = [], title = "Categorie princip
                 </span>
                 <span className="tabular text-muted-foreground">{formatEuro(item.totale)}</span>
               </div>
-              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                 <div
                   className="h-full rounded-full"
                   style={{

@@ -7,7 +7,7 @@ function StackTooltip({ active, payload, label }) {
   const total = voci.reduce((acc, item) => acc + Number(item.value), 0);
 
   return (
-    <div className="rounded-xl border border-border bg-popover px-3 py-2 text-xs shadow-xl">
+    <div className="glass-thick rounded-2xl px-3 py-2 text-xs">
       <p className="font-medium capitalize text-muted-foreground">{label}</p>
       <p className="tabular mt-0.5 text-sm font-semibold text-foreground">{formatEuro(total)}</p>
       <ul className="mt-1.5 space-y-1">

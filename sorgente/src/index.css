@@ -37,11 +37,11 @@
     --chart-4: 265 88% 72%;
     --chart-5: 344 88% 66%;
 
-    --radius: 0.875rem;
+    --radius: 1rem;
 
-    --font-display: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
-    --font-heading: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
-    --font-body: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-display: -apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, sans-serif;
+    --font-heading: -apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     --sidebar-background: 222 26% 8%;
@@ -89,21 +89,30 @@
   }
 
   html {
+    color-scheme: dark;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply bg-background text-foreground font-body antialiased;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    background-image: radial-gradient(
-        900px 460px at 50% -12%,
-        hsl(var(--brand) / 0.13),
-        transparent 72%
-      ),
-      radial-gradient(700px 400px at 100% 0%, hsl(var(--chart-4) / 0.07), transparent 70%);
-    background-repeat: no-repeat;
-    background-attachment: fixed;
+  }
+
+  /* Sfondo fermo e colorato: è quello che il vetro lascia intravedere.
+     Livello a parte perché iPhone non rispetta background-attachment: fixed. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    height: 100lvh;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(75% 42% at 8% 0%, hsl(var(--brand) / 0.3), transparent 100%),
+      radial-gradient(70% 40% at 100% 14%, hsl(var(--chart-4) / 0.24), transparent 100%),
+      radial-gradient(80% 42% at 0% 62%, hsl(var(--chart-2) / 0.17), transparent 100%),
+      radial-gradient(80% 42% at 100% 100%, hsl(var(--brand) / 0.2), transparent 100%),
+      hsl(var(--background));
   }
 
   h1,
@@ -118,17 +127,90 @@
 }
 
 @layer components {
+  /* Vetro in stile iOS 27: riflesso chiaro in alto, bordo scuro tutto intorno.
+     Solo per ciò che galleggia sopra i contenuti (barre, pulsanti, finestre). */
+  .glass,
+  .glass-thick {
+    border: 0;
+    background-color: hsl(222 24% 15% / 0.55);
+    background-image: linear-gradient(180deg, hsl(0 0% 100% / 0.12), hsl(0 0% 100% / 0.02) 45%, hsl(0 0% 100% / 0.05));
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    backdrop-filter: blur(12px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0.5px 0 hsl(0 0% 100% / 0.38),
+      inset 0 0 0 0.75px hsl(0 0% 100% / 0.13),
+      inset 0 -1px 0.5px 0 hsl(0 0% 100% / 0.12),
+      0 0 0 0.75px hsl(222 40% 2% / 0.6),
+      0 14px 34px -10px hsl(222 50% 1% / 0.65);
+  }
+
+  /* Più piena, per finestre e menu con testo da leggere. */
+  .glass-thick {
+    background-color: hsl(222 24% 12% / 0.8);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  /* Vetro colorato, per l'azione principale. */
+  .glass-tint {
+    background-image: linear-gradient(180deg, hsl(0 0% 100% / 0.28), hsl(0 0% 100% / 0) 55%);
+    box-shadow:
+      inset 0 1px 0.5px 0 hsl(0 0% 100% / 0.6),
+      inset 0 0 0 0.75px hsl(0 0% 100% / 0.16),
+      0 0 0 0.75px hsl(222 40% 2% / 0.45),
+      0 8px 22px -10px hsl(var(--brand) / 0.6);
+  }
+
+  /* Riempimento traslucido senza sfocatura: controlli e schede dentro la pagina.
+     Lo sfondo dietro è già morbido, così lo scorrimento resta leggero. */
+  .glass-fill {
+    background-color: hsl(0 0% 100% / 0.08);
+    box-shadow: inset 0 0.75px 0 0 hsl(0 0% 100% / 0.22), inset 0 0 0 0.75px hsl(0 0% 100% / 0.07);
+  }
+
+  /* Selezione dentro barre e selettori. */
+  .glass-lens {
+    background-color: hsl(0 0% 100% / 0.14);
+    box-shadow: inset 0 0.75px 0 0 hsl(0 0% 100% / 0.35), inset 0 0 0 0.75px hsl(0 0% 100% / 0.08), 0 2px 8px -2px hsl(222 50% 1% / 0.5);
+  }
+
+  .press {
+    transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1), background-color 0.15s, color 0.15s, opacity 0.15s;
+  }
+  .press:active {
+    transform: scale(0.95);
+  }
+
+  /* In alto i contenuti sfumano sotto la barra invece di fermarsi su una riga. */
+  .scroll-edge::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -1.25rem;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, hsl(var(--background) / 0.85), hsl(var(--background) / 0.45));
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+    backdrop-filter: blur(10px) saturate(160%);
+    -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent);
+    mask-image: linear-gradient(180deg, #000 60%, transparent);
+  }
+
   .card-surface {
-    @apply rounded-3xl border border-border/80 bg-card;
-    box-shadow: inset 0 1px 0 0 hsl(0 0% 100% / 0.045), 0 26px 48px -34px rgba(0, 0, 0, 0.95);
+    @apply rounded-[1.75rem];
+    background-color: hsl(222 24% 14% / 0.62);
+    background-image: linear-gradient(180deg, hsl(0 0% 100% / 0.06), hsl(0 0% 100% / 0.015) 40%);
+    box-shadow:
+      inset 0 0.75px 0 0 hsl(0 0% 100% / 0.2),
+      inset 0 0 0 0.75px hsl(0 0% 100% / 0.07),
+      0 18px 36px -28px hsl(222 50% 1% / 0.9);
   }
 
   .card-soft {
-    @apply rounded-2xl border border-border/70 bg-secondary/50;
+    @apply glass-fill rounded-[1.5rem];
   }
 
   .label-caps {
-    @apply text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground;
+    @apply text-[13px] font-medium text-muted-foreground;
   }
 
   .tabular {
@@ -174,4 +256,41 @@
   .rise-in {
     animation: none;
   }
+
+  .press,
+  .tab-lens {
+    transition: none;
+  }
+}
+
+/* Impostazioni di Accessibilità dell'iPhone: niente trasparenze, bordi più netti. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-thick,
+  .card-surface {
+    background-color: hsl(var(--popover));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .scroll-edge::before {
+    background: hsl(var(--background));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass,
+  .glass-thick,
+  .glass-fill,
+  .card-surface {
+    outline: 1px solid hsl(0 0% 100% / 0.45);
+    outline-offset: -1px;
+  }
+}
+
+/* La finestra che sale dal basso è staccata dai bordi: niente prolungamento sotto. */
+[data-vaul-drawer][data-vaul-drawer-direction="bottom"]::after {
+  display: none;
 }

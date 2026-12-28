@@ -30,7 +30,7 @@ export default function ScadenzaRow({ item, onEdit, onDelete, onToggle, esteso }
             "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors",
             paid
               ? "border-brand bg-brand text-brand-foreground"
-              : "border-border bg-card text-transparent hover:border-brand"
+              : "border-white/25 bg-white/5 text-transparent hover:border-brand"
           )}
         >
           <Check className="h-4 w-4" strokeWidth={3} />

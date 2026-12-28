@@ -35,7 +35,7 @@ export default function Collegamento() {
               ? `Ultimo aggiornamento ricevuto: ${formatDate(collegamento.ultimo, { year: "numeric" })}.`
               : "Manda questo codice a Claude nella chat. Non è segreto: serve a chiudere i dati, e solo questo telefono li apre."}
           </p>
-          <p className="select-all break-all rounded-xl border border-border bg-secondary/40 p-3 font-mono text-[11px] text-foreground">
+          <p className="select-all break-all glass-fill rounded-2xl p-3 font-mono text-[11px] text-foreground">
             {collegamento.codice}
           </p>
           <Button variant="outline" className="w-full" onClick={copia}>

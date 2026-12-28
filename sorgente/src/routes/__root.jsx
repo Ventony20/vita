@@ -6,7 +6,7 @@ export const Route = createRootRoute({
   component: () => (
     <>
       <Outlet />
-      <Toaster theme="dark" position="top-center" offset="calc(env(safe-area-inset-top) + 16px)" mobileOffset={{ top: "calc(env(safe-area-inset-top) + 12px)" }} />
+      <Toaster theme="dark" style={{ "--normal-bg": "hsl(222 24% 20% / 0.85)", "--normal-border": "hsl(0 0% 100% / 0.16)" }} toastOptions={{ className: "glass-thick !rounded-[1.5rem]" }} position="top-center" offset="calc(env(safe-area-inset-top) + 16px)" mobileOffset={{ top: "calc(env(safe-area-inset-top) + 12px)" }} />
     </>
   ),
   errorComponent: () => <Problema testo="Qualcosa non ha funzionato. I tuoi dati sono ancora sul telefono." />,

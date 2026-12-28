@@ -25,7 +25,7 @@ export default function SpendBarsCard({ values = [], labels = MONTHS, title = "S
             <div key={index} className="flex flex-1 flex-col items-center gap-1.5">
               <div className="flex h-[56px] w-full items-end">
                 <div
-                  className={`w-full rounded-t-[4px] ${isLast ? "bg-brand" : "bg-secondary"}`}
+                  className={`w-full rounded-[6px] ${isLast ? "bg-brand" : "bg-white/15"}`}
                   style={{ height: `${height}%` }}
                   title={formatEuro(value)}
                 />

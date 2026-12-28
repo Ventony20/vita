@@ -20,7 +20,7 @@ export default function RowActions({ onEdit, onDelete, description = "Questa azi
         type="button"
         onClick={onEdit}
         aria-label="Modifica"
-        className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
       >
         <Pencil className="h-4 w-4" />
       </button>
@@ -28,7 +28,7 @@ export default function RowActions({ onEdit, onDelete, description = "Questa azi
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Elimina"
-        className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-destructive"
+        className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/10 hover:text-destructive"
       >
         <Trash2 className="h-4 w-4" />
       </button>
@@ -41,7 +41,7 @@ export default function RowActions({ onEdit, onDelete, description = "Questa azi
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annulla</AlertDialogCancel>
-            <AlertDialogAction onClick={() => onDelete()}>Elimina</AlertDialogAction>
+            <AlertDialogAction className="bg-destructive text-black shadow-none hover:bg-destructive/90" onClick={() => onDelete()}>Elimina</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

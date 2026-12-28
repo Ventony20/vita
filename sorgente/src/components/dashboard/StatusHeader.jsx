@@ -20,11 +20,11 @@ export default function StatusHeader({ nome, pending, lateCount, soonCount, onSp
     <section className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
         <p className="label-caps">{formatLongDate(todayISO())}</p>
-        <h1 className="mt-2 font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.05] tracking-tight">
+        <h1 className="mt-2 font-display text-[clamp(2.1rem,3vw,2.5rem)] font-bold leading-[1.05] tracking-tight">
           Buongiorno{nome ? `, ${nome.split(" ")[0]}` : ""}
         </h1>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium">
+          <span className="inline-flex items-center gap-2 rounded-full glass-fill px-3 py-1.5 text-sm font-medium">
             <span
               className={cn(
                 "h-2 w-2 rounded-full",
@@ -45,9 +45,9 @@ export default function StatusHeader({ nome, pending, lateCount, soonCount, onSp
             key={action.label}
             type="button"
             onClick={action.onClick}
-            className="group flex flex-col items-start gap-2 rounded-2xl border border-border/80 bg-card px-3 py-3 text-left transition-colors hover:border-brand/40 sm:flex-row sm:items-center sm:px-4"
+            className="group flex flex-col items-start gap-2 glass-fill press rounded-[1.5rem] px-3 py-3 text-left hover:bg-white/12 sm:flex-row sm:items-center sm:px-4"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand/12 text-brand">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand">
               <action.icon className="h-4 w-4" strokeWidth={2} />
             </span>
             <span className="text-[11px] font-medium leading-tight text-foreground sm:text-sm">{action.label}</span>

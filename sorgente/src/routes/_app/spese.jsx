@@ -183,15 +183,15 @@ function SpesePage() {
   return (
     <div className="space-y-5">
       <PageHeader eyebrow="Statistiche" title="Spese" description="Dove vanno i tuoi soldi, mese per mese.">
-        <div className="inline-flex rounded-full border border-border/80 bg-secondary/60 p-1 text-xs font-medium">
+        <div className="inline-flex rounded-full glass-fill p-1 text-[13px] font-medium">
           {RANGES.map((value) => (
             <button
               key={value}
               type="button"
               onClick={() => scegliPeriodo(value)}
               className={cn(
-                "rounded-full px-3 py-1.5 transition-colors",
-                range === value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+                "press rounded-full px-3.5 py-2",
+                range === value ? "glass-lens text-foreground" : "text-muted-foreground"
               )}
             >
               {value === 1 ? "1 mese" : `${value} mesi`}

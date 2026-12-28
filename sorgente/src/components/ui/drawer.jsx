@@ -22,7 +22,7 @@ const DrawerClose = DrawerPrimitive.Close
 const DrawerOverlay = React.forwardRef(({ className, ...props }, ref) => (
   <DrawerPrimitive.Overlay
     ref={ref}
-    className={cn("fixed inset-0 z-50 bg-black/80", className)}
+    className={cn("fixed inset-0 z-50 bg-black/45", className)}
     {...props} />
 ))
 DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName
@@ -33,11 +33,14 @@ const DrawerContent = React.forwardRef(({ className, children, ...props }, ref) 
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-[10px] border bg-background",
+        "fixed inset-x-0 bottom-0 z-50 mx-2 mb-2 mt-24 flex h-auto flex-col rounded-[2.25rem] outline-none",
         className
       )}
+      style={{ "--initial-transform": "calc(100% + 1rem)" }}
       {...props}>
-      <div className="mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted" />
+      {/* il vetro sta su un livello suo, così i menu aperti qui dentro restano sfocati */}
+      <div aria-hidden="true" className="glass-thick absolute inset-0 -z-10 rounded-[2.25rem]" />
+      <div className="mx-auto mt-2.5 h-[5px] w-9 shrink-0 rounded-full bg-white/30" />
       {children}
     </DrawerPrimitive.Content>
   </DrawerPortal>
@@ -58,7 +61,7 @@ const DrawerFooter = ({
   className,
   ...props
 }) => (
-  <div className={cn("mt-auto flex flex-col gap-2 p-4", className)} {...props} />
+  <div className={cn("mt-auto flex flex-col gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]", className)} {...props} />
 )
 DrawerFooter.displayName = "DrawerFooter"
 

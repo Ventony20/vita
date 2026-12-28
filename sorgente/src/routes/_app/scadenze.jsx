@@ -109,8 +109,8 @@ function ScadenzePage() {
             }}
             className={
               stato === filtro.value
-                ? "rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
-                : "rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                ? "glass-tint press rounded-full bg-primary px-3.5 py-2 text-[13px] font-semibold text-primary-foreground"
+                : "glass-fill press rounded-full px-3.5 py-2 text-[13px] font-medium text-muted-foreground hover:text-foreground"
             }
           >
             {filtro.label}
@@ -121,7 +121,7 @@ function ScadenzePage() {
               setArea(valore);
               setQuante(PAGINA);
             }}>
-            <SelectTrigger className="h-9">
+            <SelectTrigger className="h-9 rounded-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

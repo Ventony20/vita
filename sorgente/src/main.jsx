@@ -1,7 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { RouterProvider, createHashHistory, createRouter } from "@tanstack/react-router";
 import "@fontsource-variable/inter/wght.css";
-import "@fontsource-variable/plus-jakarta-sans/wght.css";
 import "./index.css";
 import { routeTree } from "./routeTree.gen";
 import { avviaAggiornamenti } from "@/lib/aggiorna";

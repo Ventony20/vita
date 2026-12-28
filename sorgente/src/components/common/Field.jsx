@@ -13,7 +13,7 @@ export function Field({ label, children, className }) {
 export function SelectField({ value, onChange, options, placeholder }) {
   return (
     <Select value={value || undefined} onValueChange={onChange}>
-      <SelectTrigger className="h-10 w-full">
+      <SelectTrigger className="w-full">
         <SelectValue placeholder={placeholder || "Seleziona"} />
       </SelectTrigger>
       <SelectContent>

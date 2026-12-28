@@ -15,7 +15,7 @@ export default function StatTile({ label, value, hint, tone = "default", delta, 
   return (
     <Riquadro
       {...(onClick ? { type: "button", onClick } : {})}
-      className={cn("card-surface p-4 text-left", onClick && "flex w-full flex-col items-stretch justify-start transition-colors active:bg-secondary/60")}
+      className={cn("card-surface p-4 text-left", onClick && "flex w-full flex-col items-stretch justify-start press")}
     >
       <p className="label-caps flex items-center justify-between gap-1">
         {label}
