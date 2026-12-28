@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ClipboardPaste, Copy, FileArchive, HeartPulse } from "lucide-react";
+import { ClipboardPaste, FileArchive, HeartPulse } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -9,21 +9,16 @@ import { leggiNotifiche } from "@/lib/notifiche";
 
 const COMANDO = "Vita Salute";
 
-/** Da incollare in Comandi Rapidi, che da iOS 27 costruisce il comando a partire dalla descrizione. */
-const DESCRIZIONE = `Create a shortcut named "${COMANDO}". Repeat for each of the last 7 days, today included. For each day find my Health samples of that day, grouped by day so that iPhone and Apple Watch are not counted twice, and write a text block with exactly these lines, in this order. Skip a line if there is no data.
-${COMANDO}
-the date of that day as yyyy-MM-dd
-Passi: total Steps
-Distanza: total Walking + Running Distance in km
-Piani: total Flights Climbed
-Calorie attive: total Active Energy in kcal
-Esercizio: total Exercise Minutes
-Sonno: total minutes asleep in the night that ended that day, without In Bed and Awake
-Battito a riposo: average Resting Heart Rate
-Variabilità: average Heart Rate Variability in ms
-Ossigeno: average Blood Oxygen
-Peso: latest Weight in kg
-Put all the blocks one after the other in a single text and copy it to the clipboard. Do not show anything else.`;
+/** Come si costruisce a mano in Comandi Rapidi. I nomi inglesi sono quelli dei pulsanti sull'iPhone. */
+const PASSI = [
+  "In Shortcuts tocca + in basso. In Search scrivi “health” e scegli Find Health Samples.",
+  "Come Type scegli Steps. Poi Add Filter: Start Date, is in the last, 7 days.",
+  "Apri la freccia dell'azione e metti Group By su Day.",
+  "In Search scrivi “text”, scegli Text e scrivi: Vita Salute, a capo Passi, a capo.",
+  "Dalla barra sopra la tastiera inserisci Health Samples: toccalo e scegli Start Date. A capo, inseriscilo di nuovo e scegli Value.",
+  "In Search scrivi “clipboard” e scegli Copy to Clipboard.",
+  `In alto tocca New Shortcut, poi Rename: ${COMANDO}. Avvialo con ▶ e consenti l'accesso.`,
+];
 
 export default function CollegaSalute({ vuoto, onSaved }) {
   const fileRef = useRef(null);
@@ -44,7 +39,9 @@ export default function CollegaSalute({ vuoto, onSaved }) {
     } catch {
       return void toast.error("Non ho potuto leggere gli appunti. Riprova e tocca “Paste”.");
     }
-    const misure = leggiNotifiche(testo)?.misure;
+    const { misure, incomplete } = leggiNotifiche(testo) || {};
+    if (incomplete?.length) toast.error(`Non riesco a leggere: ${incomplete.join(", ")}.`, { description: "Nel comando controlla Group By: Day, e che ci siano sia Start Date sia Value.", duration: 12000 });
+    if (incomplete?.length && !misure.length) return;
     if (!misure?.length) return void toast.error("Negli appunti non ci sono dati di Salute.", { description: `Prima esegui il comando “${COMANDO}”.` });
     try {
       salva({ misure });
@@ -66,15 +63,6 @@ export default function CollegaSalute({ vuoto, onSaved }) {
       toast.error("Non riesco a leggere tutto il file. Riprova tenendo Vita aperta.");
     } finally {
       setAvanzamento(null);
-    }
-  }
-
-  async function copia() {
-    try {
-      await navigator.clipboard.writeText(DESCRIZIONE);
-      toast.success("Descrizione copiata. Incollala in Shortcuts.");
-    } catch {
-      toast.error("Non riesco a copiarla.");
     }
   }
 
@@ -113,14 +101,14 @@ export default function CollegaSalute({ vuoto, onSaved }) {
           </div>
           <div className="space-y-2.5">
             <p className="text-sm font-semibold text-foreground">Comando “{COMANDO}”</p>
+            <p>Serve ai pulsanti 1 e 2. Si costruisce una volta sola:</p>
+            <ol className="list-decimal space-y-1.5 pl-4">
+              {PASSI.map((passo) => <li key={passo}>{passo}</li>)}
+            </ol>
             <p>
-              Serve ai pulsanti 1 e 2. Copia la descrizione, apri Shortcuts, tocca + e incollala: iPhone costruisce il comando da
-              solo. Al primo avvio consenti l'accesso a Salute.
+              Per un'altra misura aggiungi un altro Find Health Samples prima di Text e, nel testo, il suo nome con Start Date e
+              Value. Per esempio: Distanza, Calorie attive, Battito a riposo, Peso.
             </p>
-            <Button variant="outline" className="w-full" onClick={copia}>
-              <Copy className="mr-2 h-4 w-4" />
-              Copia la descrizione
-            </Button>
           </div>
         </div>
       ) : null}

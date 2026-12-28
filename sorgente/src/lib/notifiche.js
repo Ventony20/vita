@@ -11,10 +11,14 @@ import { suggerisci } from "@/lib/suggerisci";
  *   corpo
  *
  * Il blocco "Vita Salute" porta invece i dati dell'app Salute, una misura per riga: Passi 8.123, Peso 72,4 kg, Sonno 7:32.
- * I nomi accettati sono in salute.js.
+ * I nomi accettati sono in salute.js. Una misura può anche avere un elenco: il nome da solo su una riga,
+ * poi tutte le date e tutti i valori, uno per riga (è ciò che Comandi Rapidi scrive per più giorni).
  */
 // la riga dopo deve essere la data: così un negozio che si chiama "Vita qualcosa" non apre un blocco
-const INIZIO = /^[ \t]*vita ([^\n:|]{2,30}?)[ \t]*\n(?=[^\n]*\b20\d\d\b)/im;
+// (per la Salute basta il nome di una misura: le date stanno negli elenchi)
+const perRegex = (testo) => testo.replace(/[+.*?()[\]\\]/g, "\\$&");
+const NOMI_MISURE = MISURE.flatMap((m) => m.parole).map(perRegex).join("|");
+const INIZIO = new RegExp(String.raw`^[ \t]*vita ([^\n:|]{2,30}?)[ \t]*\n(?=[^\n]*\b20\d\d\b|[ \t]*(?:${NOMI_MISURE})[ \t:]*(?:\d|\n))`, "im");
 const nomeFonte = (nome) => (/^wallet+$/i.test(nome) ? "Wallet" : /^trade republic$/i.test(nome) ? "Trade Republic" : nome);
 // in italiano e in inglese: Comandi Rapidi scrive la data nella lingua del telefono
 const MESI = {
@@ -90,30 +94,69 @@ function leggiDurata(testo, misura) {
   return leggiNumero(testo.match(/^\d[\d.,]*\d|^\d/)[0], misura);
 }
 
-/** I dati di Salute di un giorno, una misura per riga; null se non c'è nemmeno un valore plausibile. */
-function leggiMisure(righe) {
-  const misure = {};
-  for (const riga of righe) {
-    const minuscola = riga.toLowerCase();
-    const trovata = PAROLE.find(({ parola }) => minuscola.startsWith(parola) && !/^[\p{L}\p{N}]/u.test(minuscola.slice(parola.length)));
-    // dopo il nome può esserci solo il valore: "Battito qualcosa 5" non è una misura che conosciamo
-    const valore = trovata && riga.slice(trovata.parola.length).match(/^[^\p{L}\d]*(\d.*)$/u)?.[1];
-    if (!valore) continue;
-    const { misura } = trovata;
-    const [, cifre, unita] = valore.match(/^(\d[\d.,]*\d|\d)\s*([\p{L}°]*)/u);
-    const v = misura.durata ? valido(misura, leggiDurata(valore, misura)) : convertiMisura(misura, leggiNumero(cifre, misura), unita);
-    if (v !== null) misure[misura.campo] = v;
-  }
-  return Object.keys(misure).length ? misure : null;
+const misuraDella = (minuscola) =>
+  PAROLE.find(({ parola }) => minuscola.startsWith(parola) && !/^[\p{L}\p{N}]/u.test(minuscola.slice(parola.length)));
+
+function leggiValore(misura, testo) {
+  const [, cifre, unita] = testo.match(/^(\d[\d.,]*\d|\d)\s*([\p{L}°]*)/u);
+  return misura.durata ? valido(misura, leggiDurata(testo, misura)) : convertiMisura(misura, leggiNumero(cifre, misura), unita);
 }
 
-/** Restituisce { scadenze, fuori, misure }, o null se il testo non viene dall'automazione. */
+/** Date e valori nello stesso ordine. Null se non si accoppiano. */
+function leggiElenco({ misura, date, valori }, data) {
+  const giorni = date.length ? date : valori.length === 1 && data ? [data] : [];
+  if (!valori.length || giorni.length !== valori.length) return null;
+  // più valori nello stesso giorno: iPhone e Apple Watch contano gli stessi passi, sommarli darebbe il falso
+  if (misura.tipo === "somma" && new Set(giorni).size < giorni.length) return null;
+  const perGiorno = new Map();
+  valori.forEach((testo, i) => {
+    const v = leggiValore(misura, testo);
+    if (v !== null) perGiorno.set(giorni[i], [...(perGiorno.get(giorni[i]) || []), v]);
+  });
+  return [...perGiorno].map(([giorno, v]) => ({
+    data: giorno,
+    [misura.campo]: misura.tipo === "ultimo" ? v.at(-1) : valido(misura, v.reduce((t, x) => t + x, 0) / v.length),
+  }));
+}
+
+/** I dati di un blocco "Vita Salute": { misure, incomplete }, dove incomplete sono i nomi che non si sono potuti leggere. */
+function leggiMisure(righe, data) {
+  const misure = [];
+  const elenchi = [];
+  let aperto = null;
+  for (const riga of righe.filter(Boolean)) {
+    const trovata = misuraDella(riga.toLowerCase());
+    if (trovata) {
+      // dopo il nome può esserci solo il valore: "Battito qualcosa 5" non è una misura che conosciamo
+      const valore = riga.slice(trovata.parola.length).match(/^[^\p{L}\d]*(\d.*)$/u)?.[1];
+      const v = valore && data ? leggiValore(trovata.misura, valore) : null;
+      if (v !== null) misure.push({ data, [trovata.misura.campo]: v });
+      aperto = valore ? null : { misura: trovata.misura, date: [], valori: [] };
+      if (aperto) elenchi.push(aperto);
+      continue;
+    }
+    const giorno = leggiData(riga);
+    if (giorno) aperto?.date.push(giorno.data);
+    else if (/^\d/.test(riga)) aperto?.valori.push(riga);
+    else aperto = null;
+  }
+  const incomplete = [];
+  for (const elenco of elenchi) {
+    const lette = leggiElenco(elenco, data);
+    if (lette) misure.push(...lette);
+    else if (elenco.date.length || elenco.valori.length) incomplete.push(elenco.misura.nome);
+  }
+  return { misure, incomplete };
+}
+
+/** Restituisce { scadenze, fuori, misure, incomplete }, o null se il testo non viene dall'automazione. */
 export function leggiNotifiche(testo) {
   const pezzi = testo.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split(INIZIO);
   if (pezzi.length < 3) return null;
   const scadenze = [];
   const fuori = [];
   const misure = [];
+  const incomplete = [];
   const ripetute = new Map();
   for (let i = 1; i < pezzi.length; i += 2) {
     const fonte = nomeFonte(pezzi[i]);
@@ -121,8 +164,9 @@ export function leggiNotifiche(testo) {
     const quando = leggiData(righe[0]);
     const resto = righe.slice(1);
     if (/^salute$/i.test(fonte)) {
-      const valori = quando && leggiMisure(resto);
-      if (valori) misure.push({ data: quando.data, ...valori });
+      const lette = leggiMisure(quando ? resto : righe, quando?.data);
+      misure.push(...lette.misure);
+      incomplete.push(...lette.incomplete);
       continue;
     }
     const contenuto = resto.filter(Boolean).join(" · ");
@@ -153,5 +197,5 @@ export function leggiNotifiche(testo) {
       note: `${fonte}: ${contenuto}`,
     });
   }
-  return { scadenze, fuori, misure };
+  return { scadenze, fuori, misure, incomplete };
 }
