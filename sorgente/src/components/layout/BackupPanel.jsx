@@ -13,7 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { aggiungiArrivi, contaVoci, creaBackup, leggiArrivi, leggiBackup, leggiNome, ripristinaBackup, scriviNome, segnaBackup, ultimoBackup } from "@/lib/dati";
+import { aggiungiArrivi, aggiungiMisure, contaVoci, creaBackup, leggiArrivi, leggiBackup, leggiNome, ripristinaBackup, scriviNome, segnaBackup, ultimoBackup } from "@/lib/dati";
 import { leggiNotifiche } from "@/lib/notifiche";
 import { consegnaFile } from "@/lib/telefono";
 import { formatDate, formatEuro, todayISO } from "@/lib/vita";
@@ -49,21 +49,22 @@ export default function BackupPanel() {
     if (!file) return;
     const testo = await file.text();
     const notifiche = leggiNotifiche(testo);
-    const arrivi = notifiche ? notifiche.scadenze : leggiArrivi(testo);
-    if (!arrivi) return void toast.error("Questo file non contiene spese riconosciute.");
+    const arrivi = notifiche || leggiArrivi(testo);
+    if (!arrivi) return void toast.error("Questo file non contiene dati per Vita.");
     let risultato;
     try {
-      risultato = aggiungiArrivi(arrivi, notifiche?.fuori);
+      const giorni = aggiungiMisure(arrivi.misure || []);
+      risultato = { ...aggiungiArrivi(arrivi), giorni };
     } catch {
       return; // l'avviso è già comparso
     }
     if (risultato.doppioni.length || risultato.escluse.length) setEsito(risultato);
-    else if (risultato.nuove) window.location.reload();
-    else toast.info("Le avevi già tutte.");
+    else if (risultato.nuove || risultato.unite || risultato.giorni) window.location.reload();
+    else toast.info("Era già tutto aggiornato.");
   }
 
   function chiudiEsito() {
-    if (esito.nuove) window.location.reload();
+    if (esito.nuove || esito.unite || esito.giorni) window.location.reload();
     else setEsito(null);
   }
 
@@ -83,10 +84,10 @@ export default function BackupPanel() {
         <Input value={nome} onChange={(e) => setNome(e.target.value)} onBlur={() => scriviNome(nome)} placeholder="Per il saluto" />
       </label>
       <div className="space-y-2.5">
-        <p className="text-sm font-semibold text-foreground">Spese riconosciute</p>
+        <p className="text-sm font-semibold text-foreground">Spese e Salute</p>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Apri qui il file dei pagamenti di Comandi Rapidi, oppure quello che Claude ti dà quando gli scrivi “aggiorna le
-          spese”. I doppioni vengono saltati.
+          Apri qui il file di Comandi Rapidi, con pagamenti e dati di Salute, oppure quello che Claude ti dà quando gli scrivi
+          “aggiorna”. I doppioni vengono saltati.
         </p>
         <Button variant="outline" className="w-full" onClick={() => arriviRef.current.click()}>
           <Sparkles className="mr-2 h-4 w-4" />
@@ -136,7 +137,7 @@ export default function BackupPanel() {
       <AlertDialog open={!!esito} onOpenChange={(open) => !open && chiudiEsito()}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{esito?.nuove === 1 ? "1 spesa aggiunta" : `${esito?.nuove || "Nessuna"} ${esito?.nuove ? "spese aggiunte" : "spesa aggiunta"}`}</AlertDialogTitle>
+            <AlertDialogTitle>{esito?.nuove === 1 ? "1 voce aggiunta" : `${esito?.nuove || "Nessuna"} ${esito?.nuove ? "voci aggiunte" : "voce aggiunta"}`}</AlertDialogTitle>
             <AlertDialogDescription>Queste non le ho aggiunte. Se una è una spesa vera, inseriscila a mano.</AlertDialogDescription>
           </AlertDialogHeader>
           <ul className="max-h-60 space-y-2 overflow-y-auto text-sm">

@@ -12,7 +12,8 @@ import EmptyState from "@/components/common/EmptyState";
 import { RecordRow } from "@/components/common/RecordCard";
 import RowActions from "@/components/common/RowActions";
 import { Button } from "@/components/ui/button";
-import { HeartPulse, Plus } from "lucide-react";
+import { CalendarPlus, HeartPulse, Plus } from "lucide-react";
+import { downloadDeadlinesICS } from "@/lib/ics";
 import VisitaDialog from "@/components/salute/VisitaDialog";
 
 export const Route = createFileRoute("/_app/salute")({
@@ -56,6 +57,30 @@ function VisitaRow({ item, onEdit, onDelete }) {
   );
 }
 
+/** Gli ultimi valori arrivati dall'app Salute dell'iPhone. Senza dati non compare. */
+function DatiSalute() {
+  const { items } = useCollection("Misura", {}, { sort: "-data" });
+  if (!items.length) return null;
+  const numero = (v, unita = "") => `${v.toLocaleString("it-IT")}${unita}`;
+  const ultimo = (campo) => items.find((item) => item[campo]);
+  const settimana = items.filter((item) => item.passi && daysUntil(item.data) > -7);
+  const media = settimana.length ? Math.round(settimana.reduce((tot, item) => tot + item.passi, 0) / settimana.length) : 0;
+  const [passi, peso, battito] = ["passi", "peso", "battito"].map(ultimo);
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      {passi ? (
+        <StatTile
+          label="Passi"
+          value={numero(passi.passi)}
+          hint={`${formatDate(passi.data)}${media ? ` · media 7 giorni ${numero(media)}` : ""}`}
+        />
+      ) : null}
+      {peso ? <StatTile label="Peso" value={numero(peso.peso, " kg")} hint={formatDate(peso.data)} /> : null}
+      {battito ? <StatTile label="Battito a riposo" value={numero(battito.battito, " bpm")} hint={formatDate(battito.data)} /> : null}
+    </div>
+  );
+}
+
 function SalutePage() {
   const visite = useCollection("Visita", {}, { sort: "-data" });
   const [dialog, setDialog] = useState({ open: false, initial: null });
@@ -70,6 +95,23 @@ function SalutePage() {
     .filter((data) => data && data >= oggi)
     .sort()[0];
 
+  function inCalendario() {
+    const evento = (item, tipo, data) => ({
+      id: `${item.id}-${tipo}`,
+      titolo: tipo === "controllo" ? `Controllo: ${item.titolo}` : item.titolo,
+      data_scadenza: data,
+      area: "Salute",
+      categoria: item.medico,
+      fornitore: item.struttura,
+      appuntamento: true,
+    });
+    const eventi = inProgramma.flatMap((item) => [
+      ...(item.data >= oggi ? [evento(item, "visita", item.data)] : []),
+      ...(item.prossima_data >= oggi ? [evento(item, "controllo", item.prossima_data)] : []),
+    ]);
+    return downloadDeadlinesICS(eventi, "vita-visite.ics");
+  }
+
   async function remove(item) {
     await dati.Visita.delete(item.id);
     toast.success("Visita eliminata");
@@ -79,6 +121,10 @@ function SalutePage() {
   return (
     <div className="space-y-5">
       <PageHeader eyebrow="Visite, esami, controlli" title="Salute" description="Il tuo storico clinico e i prossimi controlli.">
+        <Button variant="outline" onClick={inCalendario} disabled={inProgramma.length === 0} title="Aggiungi visite e controlli al Calendario di iPhone">
+          <CalendarPlus className="mr-2 h-4 w-4" />
+          In Calendario
+        </Button>
         <Button onClick={() => setDialog({ open: true, initial: null })}>
           <Plus className="mr-2 h-4 w-4" />
           Nuova visita
@@ -95,6 +141,8 @@ function SalutePage() {
         />
         <StatTile label="Visite registrate" value={visite.items.length} hint="totale" />
       </div>
+
+      <DatiSalute />
 
       <RecordCard title="In programma" subtitle="Visite future e controlli periodici">
         {visite.loading ? (

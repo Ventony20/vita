@@ -5,7 +5,7 @@ import { AREE, CATEGORIE, RICORRENZE } from "@/lib/vita";
  * Archivio dell'app: tutto resta nel localStorage di questo telefono, niente va in rete.
  * Ha la stessa forma dell'archivio che l'app usava prima (filter, create, update, delete).
  */
-const ENTITA = ["Scadenza", "Visita", "Veicolo", "Manutenzione", "Documento", "Contatto"];
+const ENTITA = ["Scadenza", "Visita", "Veicolo", "Manutenzione", "Documento", "Contatto", "Misura"];
 const PREFISSO = "vita:";
 
 function leggi(entita) {
@@ -77,9 +77,11 @@ const CAMPI_SCADENZA = {
   titolo: "string", area: "string", categoria: "string", importo: "number", data_scadenza: "string", stato: "string",
   data_pagamento: "string", ricorrenza: "string", fornitore: "string", note: "string",
 };
+const TIPI_VISITA = ["Visita", "Esame", "Vaccino", "Terapia", "Altro"];
+const CAMPI_VISITA = ["origine", "tipo", "titolo", "medico", "struttura", "data", "prossima_data", "esito", "note"];
 const DATA = /^\d{4}-\d\d-\d\d$/;
 
-/** Restituisce le scadenze di un file "Vita-arrivi", o null se anche una sola voce non è valida. */
+/** Restituisce { scadenze, visite } di un file "Vita-arrivi", o null se anche una sola voce non è valida. */
 export function leggiArrivi(testo) {
   let file;
   try {
@@ -88,6 +90,8 @@ export function leggiArrivi(testo) {
     return null;
   }
   if (file?.app !== "Vita-arrivi" || !Array.isArray(file.scadenze)) return null;
+  const visite = file.visite ?? [];
+  if (!Array.isArray(visite)) return null;
   const valide = file.scadenze.every(
     (v) =>
       v && typeof v.origine === "string" && v.origine && v.titolo && DATA.test(v.data_scadenza) &&
@@ -96,7 +100,13 @@ export function leggiArrivi(testo) {
       (v.ricorrenza === undefined || RICORRENZE.includes(v.ricorrenza)) &&
       Object.entries(v).every(([k, x]) => k === "origine" || (typeof x === CAMPI_SCADENZA[k] && !Number.isNaN(x)))
   );
-  return valide ? file.scadenze : null;
+  const visiteValide = visite.every(
+    (v) =>
+      v && v.origine && v.titolo && TIPI_VISITA.includes(v.tipo) && DATA.test(v.data) &&
+      (!v.prossima_data || DATA.test(v.prossima_data)) &&
+      Object.entries(v).every(([k, x]) => CAMPI_VISITA.includes(k) && typeof x === "string")
+  );
+  return valide && visiteValide ? { scadenze: file.scadenze, visite } : null;
 }
 
 const fonte = (voce) => (voce.origine ? voce.origine.split(":")[0] : "a mano");
@@ -118,13 +128,15 @@ function stessoPagamento(a, b) {
  * Aggiunge solo le voci mai viste: una già arrivata non torna, nemmeno se è stata eliminata.
  * `fuori` sono le notifiche che non sono spese: si segnalano una volta sola.
  */
-export function aggiungiArrivi(scadenze, fuori = []) {
+export function aggiungiArrivi({ scadenze, visite = [], fuori = [] }) {
   const visti = new Set(leggiVisti());
+  const quanti = visti.size;
   const righe = leggi("Scadenza");
   const ora = new Date().toISOString();
   const vuota = { importo: 0, data_pagamento: "", ricorrenza: "Una tantum", fornitore: "", note: "" };
   const doppioni = [];
   let nuove = 0;
+  let unite = 0;
   for (const v of scadenze) {
     if (visti.has(v.origine)) continue;
     visti.add(v.origine);
@@ -133,16 +145,49 @@ export function aggiungiArrivi(scadenze, fuori = []) {
     const gemella = righe.find((r) => stessoPagamento(r, v) && !visti.has(segno(r)));
     if (gemella) {
       visti.add(segno(gemella));
-      doppioni.push(v);
+      const coppia = [fonte(gemella), fonte(v)].sort().join();
+      if (coppia !== "Trade Republic,Wallet") {
+        doppioni.push(v);
+        continue;
+      }
+      // pagamento con la carta Trade Republic in Wallet: una spesa sola, e l'esercente lo dice Trade Republic
+      const ritoccata = gemella.titolo !== (gemella.fornitore || "Pagamento Wallet");
+      if (fonte(v) === "Trade Republic" && v.fornitore && !ritoccata) {
+        const { titolo, fornitore, area, categoria } = v;
+        Object.assign(gemella, { titolo, fornitore, area, categoria, note: `${gemella.note}\n${v.note}` });
+        unite += 1;
+      }
       continue;
     }
     righe.push({ ...vuota, ...v, id: crypto.randomUUID(), created_date: ora });
     nuove += 1;
   }
+  const visiteNuove = visite.filter((v) => !visti.has(v.origine) && visti.add(v.origine));
+  if (visiteNuove.length) {
+    const vuotaVisita = { medico: "", struttura: "", prossima_data: "", esito: "", note: "" };
+    scrivi("Visita", [...leggi("Visita"), ...visiteNuove.map((v) => ({ ...vuotaVisita, ...v, id: crypto.randomUUID(), created_date: ora }))]);
+  }
   const escluse = fuori.filter((f) => !visti.has(`fuori:${f.origine}`) && visti.add(`fuori:${f.origine}`));
-  if (nuove) scrivi("Scadenza", righe);
-  if (nuove || doppioni.length || escluse.length) scrivi("visti", [...visti]);
-  return { nuove, doppioni, escluse };
+  if (nuove || unite) scrivi("Scadenza", righe);
+  if (visti.size !== quanti) scrivi("visti", [...visti]);
+  return { nuove: nuove + visiteNuove.length, unite, doppioni, escluse };
+}
+
+/** Una riga al giorno: l'ultimo valore letto vince. Restituisce quanti giorni sono cambiati. */
+export function aggiungiMisure(misure) {
+  const giorni = new Map(leggi("Misura").map((riga) => [riga.data, riga]));
+  const cambiati = new Set();
+  // prima si riuniscono le letture dello stesso giorno: così riaprire il file non cambia nulla
+  const letture = new Map();
+  misure.forEach((misura) => letture.set(misura.data, { ...letture.get(misura.data), ...misura }));
+  for (const misura of letture.values()) {
+    const prima = giorni.get(misura.data) || { id: crypto.randomUUID(), created_date: new Date().toISOString() };
+    if (Object.entries(misura).every(([k, v]) => prima[k] === v)) continue;
+    giorni.set(misura.data, { ...prima, ...misura });
+    cambiati.add(misura.data);
+  }
+  if (cambiati.size) scrivi("Misura", [...giorni.values()]);
+  return cambiati.size;
 }
 
 /* --- backup --- */
@@ -176,6 +221,8 @@ export function leggiBackup(testo) {
   } catch {
     return null;
   }
+  // i backup fatti prima dei dati di Salute non hanno questa parte
+  if (file?.dati && typeof file.dati === "object") file.dati.Misura ??= [];
   const semplice = (v) => v === null || ["string", "number", "boolean"].includes(typeof v);
   const valido =
     file?.app === "Vita" &&

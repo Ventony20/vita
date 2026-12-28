@@ -42,7 +42,7 @@ export function deadlinesToICS(items = []) {
       "BEGIN:VALARM",
       "TRIGGER:-P2D",
       "ACTION:DISPLAY",
-      `DESCRIPTION:${escapeText(`Scade tra 2 giorni: ${item.titolo}`)}`,
+      `DESCRIPTION:${escapeText(`${item.appuntamento ? "Tra 2 giorni" : "Scade tra 2 giorni"}: ${item.titolo}`)}`,
       "END:VALARM",
       "END:VEVENT"
     );

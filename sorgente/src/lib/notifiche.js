@@ -3,13 +3,17 @@ import { suggerisci } from "@/lib/suggerisci";
 /**
  * Legge il file di testo che Comandi Rapidi riempie a ogni notifica di pagamento. Ogni notifica è un blocco:
  *
- *   Vita Wallet            (oppure: Vita Trade Republic)
+ *   Vita Wallet            (oppure Vita Trade Republic, Vita PayPal, Vita e il nome di un'altra app)
  *   28 dic 2026, 17:39     (la data corrente)
  *   titolo
  *   sottotitolo
  *   corpo
+ *
+ * Il blocco "Vita Salute" porta invece i dati dell'app Salute: Passi 8.123, Peso 72,4 kg, Battito 58.
  */
-const INIZIO = /^[ \t]*vita (wallet+|trade republic)[ \t]*$/im;
+// la riga dopo deve essere la data: così un negozio che si chiama "Vita qualcosa" non apre un blocco
+const INIZIO = /^[ \t]*vita ([^\n:|]{2,30}?)[ \t]*\n(?=[^\n]*\b20\d\d\b)/im;
+const nomeFonte = (nome) => (/^wallet+$/i.test(nome) ? "Wallet" : /^trade republic$/i.test(nome) ? "Trade Republic" : nome);
 // in italiano e in inglese: Comandi Rapidi scrive la data nella lingua del telefono
 const MESI = {
   gen: 1, feb: 2, mar: 3, apr: 4, mag: 5, giu: 6, lug: 7, ago: 8, set: 9, ott: 10, nov: 11, dic: 12,
@@ -57,7 +61,7 @@ function leggiImporto(testo) {
 }
 
 function leggiNegozio(fonte, righe) {
-  const senzaImporto = righe.filter((r) => r && !leggiImporto(r) && !/^trade republic$/i.test(r));
+  const senzaImporto = righe.filter((r) => r && !leggiImporto(r) && r.toLowerCase() !== fonte.toLowerCase());
   if (fonte === "Wallet") return senzaImporto[1] || senzaImporto[0] || "";
   const frase = righe.find((r) => leggiImporto(r)) || "";
   const dopo = frase.replace(IMPORTO, " ").match(/\s(?:presso|da|a|at|bei|su)\s+(\S.*?)(?:\s+(?:con|è|il|del|with|on|was)\s.*)?[.!]?\s*$/i);
@@ -65,18 +69,45 @@ function leggiNegozio(fonte, righe) {
   return dopo?.[1].trim() || altra || "";
 }
 
-/** Restituisce { scadenze, fuori }, o null se il testo non viene dall'automazione. */
+/** Passi, peso e battito di un giorno; null se non c'è nemmeno un valore plausibile. */
+function leggiMisure(testo) {
+  const valore = (nome, decimali, min, max) => {
+    const m = testo.match(new RegExp(String.raw`^\s*(?:${nome})\b[^\d\n]*(\d[\d.,]*)`, "im"));
+    if (!m) return null;
+    let n = m[1].replace(/[.,]$/, "");
+    if (!decimali && /^\d{1,3}([.,]\d{3})+$/.test(n)) n = n.replace(/[.,]/g, "");
+    const taglio = Math.max(n.lastIndexOf("."), n.lastIndexOf(","));
+    if (taglio >= 0) n = `${n.slice(0, taglio).replace(/[.,]/g, "")}.${n.slice(taglio + 1)}`;
+    const numero = Number(Number(n).toFixed(decimali));
+    return numero >= min && numero <= max ? numero : null;
+  };
+  const misure = {
+    passi: valore("passi|steps", 0, 1, 200000),
+    peso: valore("peso|weight", 1, 20, 400),
+    battito: valore("battito|heart rate", 0, 20, 250),
+  };
+  const trovate = Object.entries(misure).filter(([, v]) => v !== null);
+  return trovate.length ? Object.fromEntries(trovate) : null;
+}
+
+/** Restituisce { scadenze, fuori, misure }, o null se il testo non viene dall'automazione. */
 export function leggiNotifiche(testo) {
   const pezzi = testo.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split(INIZIO);
   if (pezzi.length < 3) return null;
   const scadenze = [];
   const fuori = [];
+  const misure = [];
   const ripetute = new Map();
   for (let i = 1; i < pezzi.length; i += 2) {
-    const fonte = /^wallet/i.test(pezzi[i]) ? "Wallet" : "Trade Republic";
+    const fonte = nomeFonte(pezzi[i]);
     const righe = pezzi[i + 1].replace(/^\n/, "").split("\n").map((r) => r.replace(/[\u00a0\u202f]/g, " ").trim());
     const quando = leggiData(righe[0]);
     const resto = righe.slice(1);
+    if (/^salute$/i.test(fonte)) {
+      const valori = quando && leggiMisure(resto.join("\n"));
+      if (valori) misure.push({ data: quando.data, ...valori });
+      continue;
+    }
     const contenuto = resto.filter(Boolean).join(" · ");
     if (!contenuto) continue; // prova dell'automazione, senza una notifica
     const base = `${fonte}:${quando ? `${quando.data}T${quando.ora}` : righe[0]}|${contenuto}`;
@@ -105,5 +136,5 @@ export function leggiNotifiche(testo) {
       note: `${fonte}: ${contenuto}`,
     });
   }
-  return { scadenze, fuori };
+  return { scadenze, fuori, misure };
 }
