@@ -88,7 +88,12 @@ const saldoValido = (v) =>
 const titoloValido = (v) =>
   v && v.origine && typeof v.nome === "string" && v.nome && (v.valore === undefined || importo(v.valore)) && soloCampi(v, ["origine", "nome", "valore"]);
 
-/** Restituisce { scadenze, visite, saldi, titoli } di un file "Vita-arrivi", o null se anche una sola voce non è valida. */
+const CAMPI_CORREZIONE = ["origine", "titolo", "fornitore", "area", "categoria"];
+const correzioneValida = (v) =>
+  v && CAMPI_CORREZIONE.every((k) => typeof v[k] === "string" && v[k]) && soloCampi(v, CAMPI_CORREZIONE) &&
+  AREE.includes(v.area) && CATEGORIE.includes(v.categoria);
+
+/** Restituisce { scadenze, visite, saldi, titoli, correzioni } di un file "Vita-arrivi", o null se anche una sola voce non è valida. */
 export function leggiArrivi(testo) {
   let file;
   try {
@@ -98,9 +103,9 @@ export function leggiArrivi(testo) {
   }
   if (file?.app !== "Vita-arrivi" || !Array.isArray(file.scadenze)) return null;
   const visite = file.visite ?? [];
-  const { saldi = [], titoli = [] } = file;
-  if (![visite, saldi, titoli].every(Array.isArray)) return null;
-  if (!saldi.every(saldoValido) || !titoli.every(titoloValido)) return null;
+  const { saldi = [], titoli = [], correzioni = [] } = file;
+  if (![visite, saldi, titoli, correzioni].every(Array.isArray)) return null;
+  if (!saldi.every(saldoValido) || !titoli.every(titoloValido) || !correzioni.every(correzioneValida)) return null;
   const valide = file.scadenze.every(
     (v) =>
       v && typeof v.origine === "string" && v.origine && v.titolo && DATA.test(v.data_scadenza) &&
@@ -115,7 +120,7 @@ export function leggiArrivi(testo) {
       (!v.prossima_data || DATA.test(v.prossima_data)) &&
       Object.entries(v).every(([k, x]) => CAMPI_VISITA.includes(k) && typeof x === "string")
   );
-  return valide && visiteValide ? { scadenze: file.scadenze, visite, saldi, titoli, esatto: file.esatto === true } : null;
+  return valide && visiteValide ? { scadenze: file.scadenze, visite, saldi, titoli, correzioni, esatto: file.esatto === true } : null;
 }
 
 const fonte = (voce) => (voce.origine ? voce.origine.split(":")[0] : "a mano");
@@ -184,6 +189,20 @@ export function aggiungiArrivi({ scadenze, visite = [], fuori = [], esatto = fal
   if (nuove || unite) scrivi("Scadenza", righe);
   if (visti.size !== quanti) scrivi("visti", [...visti]);
   return { nuove: nuove + visiteNuove.length, unite, doppioni, escluse };
+}
+
+/** Precisa voci già caricate, ma solo se sono ancora in "Altro": quello che hai sistemato a mano resta. */
+export function correggiArrivi({ correzioni = [] }) {
+  const righe = leggi("Scadenza");
+  let corrette = 0;
+  for (const nuova of correzioni) {
+    const riga = righe.find((r) => r.origine === nuova.origine && r.categoria === "Altro");
+    if (!riga) continue;
+    Object.assign(riga, nuova);
+    corrette += 1;
+  }
+  if (corrette) scrivi("Scadenza", righe);
+  return corrette;
 }
 
 /** Una riga al giorno: l'ultimo valore letto vince. Restituisce quanti giorni sono cambiati. */

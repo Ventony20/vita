@@ -28,6 +28,7 @@ export const CATEGORIE = [
   "Svago",
   "Acquisti",
   "Persone",
+  "Istruzione",
   "Altro",
 ];
 

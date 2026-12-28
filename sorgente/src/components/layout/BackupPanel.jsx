@@ -13,7 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { aggiungiArrivi, aggiungiInvestimenti, aggiungiMisure, contaVoci, creaBackup, leggiArrivi, leggiBackup, leggiNome, ripristinaBackup, scriviNome, segnaBackup, ultimoBackup } from "@/lib/dati";
+import { aggiungiArrivi, aggiungiInvestimenti, aggiungiMisure, contaVoci, correggiArrivi, creaBackup, leggiArrivi, leggiBackup, leggiNome, ripristinaBackup, scriviNome, segnaBackup, ultimoBackup } from "@/lib/dati";
 import { leggiNotifiche } from "@/lib/notifiche";
 import { consegnaFile } from "@/lib/telefono";
 import { formatDate, formatEuro, todayISO } from "@/lib/vita";
@@ -53,7 +53,7 @@ export default function BackupPanel() {
     if (!arrivi) return void toast.error("Questo file non contiene dati per Vita.");
     let risultato;
     try {
-      const giorni = aggiungiMisure(arrivi.misure || []) + aggiungiInvestimenti(arrivi);
+      const giorni = aggiungiMisure(arrivi.misure || []) + aggiungiInvestimenti(arrivi) + correggiArrivi(arrivi);
       risultato = { ...aggiungiArrivi(arrivi), giorni };
     } catch {
       return; // l'avviso è già comparso

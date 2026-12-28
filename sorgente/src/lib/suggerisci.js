@@ -5,6 +5,7 @@
 const REGOLE = [
   // parole generiche e grandi catene, per i nomi che arrivano dalle notifiche di pagamento
   [/\b(eni|q8|esso|ip|autogrill carburanti|carburanti|easypark|parking)\b/, "Auto", "Trasporti", "Una tantum"],
+  [/\b(universit[aà]|tasse universitarie|scuola)(?!\w)/, "Personale", "Istruzione", "Una tantum"],
   [/\bfarmacia\b/, "Salute", "Farmaco", "Una tantum"],
   [/\b(trenitalia|italo|trainline|flixbus|itabus|uber|taxi)\b/, "Personale", "Trasporti", "Una tantum"],
   [/\b(ryanair|easyjet|wizz|booking|hotel|hostel|airbnb)\b/, "Personale", "Viaggi", "Una tantum"],
