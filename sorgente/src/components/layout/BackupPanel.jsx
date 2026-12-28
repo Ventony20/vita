@@ -14,7 +14,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cercaAggiornamento } from "@/lib/aggiorna";
-import { aggiungiArrivi, aggiungiInvestimenti, aggiungiMisure, contaVoci, correggiArrivi, creaBackup, eFilePerVita, leggiArrivi, leggiBackup, leggiNome, ripristinaBackup, scriviNome, segnaBackup, ultimoBackup } from "@/lib/dati";
+import { leggiArrivi } from "@/lib/arrivi";
+import { applicaArrivi, contaVoci, creaBackup, eFilePerVita, leggiBackup, leggiNome, ripristinaBackup, scriviNome, segnaBackup, ultimoBackup } from "@/lib/dati";
+import Collegamento from "@/components/layout/Collegamento";
 import { leggiNotifiche } from "@/lib/notifiche";
 import { consegnaFile } from "@/lib/telefono";
 import { formatDate, formatEuro, todayISO } from "@/lib/vita";
@@ -62,8 +64,7 @@ export default function BackupPanel() {
     }
     let risultato;
     try {
-      const giorni = aggiungiMisure(arrivi.misure || []) + aggiungiInvestimenti(arrivi) + correggiArrivi(arrivi);
-      risultato = { ...aggiungiArrivi(arrivi), giorni };
+      risultato = applicaArrivi(arrivi);
     } catch {
       return; // l'avviso è già comparso
     }
@@ -92,6 +93,7 @@ export default function BackupPanel() {
         Il tuo nome
         <Input value={nome} onChange={(e) => setNome(e.target.value)} onBlur={() => scriviNome(nome)} placeholder="Per il saluto" />
       </label>
+      <Collegamento />
       <div className="space-y-2.5">
         <p className="text-sm font-semibold text-foreground">Spese e Salute</p>
         <p className="text-xs text-muted-foreground">Versione dell'app: {__VERSIONE__}</p>

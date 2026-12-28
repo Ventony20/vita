@@ -1,5 +1,4 @@
 import { toast } from "sonner";
-import { AREE, CATEGORIE, RICORRENZE } from "@/lib/vita";
 
 /**
  * Archivio dell'app: tutto resta nel localStorage di questo telefono, niente va in rete.
@@ -73,55 +72,6 @@ const leggiVisti = () => {
   }
 };
 
-const CAMPI_SCADENZA = {
-  titolo: "string", area: "string", categoria: "string", importo: "number", data_scadenza: "string", stato: "string",
-  data_pagamento: "string", ricorrenza: "string", fornitore: "string", note: "string",
-};
-const TIPI_VISITA = ["Visita", "Esame", "Vaccino", "Terapia", "Altro"];
-const CAMPI_VISITA = ["origine", "tipo", "titolo", "medico", "struttura", "data", "prossima_data", "esito", "note"];
-const DATA = /^\d{4}-\d\d-\d\d$/;
-
-const importo = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0;
-const soloCampi = (v, campi) => Object.keys(v).every((k) => campi.includes(k));
-const saldoValido = (v) =>
-  v && v.origine && DATA.test(v.data) && importo(v.investimenti) && importo(v.liquidita) && soloCampi(v, ["origine", "data", "investimenti", "liquidita"]);
-const titoloValido = (v) =>
-  v && v.origine && typeof v.nome === "string" && v.nome && (v.valore === undefined || importo(v.valore)) && soloCampi(v, ["origine", "nome", "valore"]);
-
-const CAMPI_CORREZIONE = ["origine", "titolo", "fornitore", "area", "categoria"];
-const correzioneValida = (v) =>
-  v && CAMPI_CORREZIONE.every((k) => typeof v[k] === "string" && v[k]) && soloCampi(v, CAMPI_CORREZIONE) &&
-  AREE.includes(v.area) && CATEGORIE.includes(v.categoria);
-
-/** Restituisce { scadenze, visite, saldi, titoli, correzioni } di un file "Vita-arrivi", o null se anche una sola voce non è valida. */
-export function leggiArrivi(testo) {
-  let file;
-  try {
-    file = JSON.parse(testo);
-  } catch {
-    return null;
-  }
-  if (file?.app !== "Vita-arrivi" || !Array.isArray(file.scadenze)) return null;
-  const visite = file.visite ?? [];
-  const { saldi = [], titoli = [], correzioni = [] } = file;
-  if (![visite, saldi, titoli, correzioni].every(Array.isArray)) return null;
-  if (!saldi.every(saldoValido) || !titoli.every(titoloValido) || !correzioni.every(correzioneValida)) return null;
-  const valide = file.scadenze.every(
-    (v) =>
-      v && typeof v.origine === "string" && v.origine && v.titolo && DATA.test(v.data_scadenza) &&
-      (!v.data_pagamento || DATA.test(v.data_pagamento)) &&
-      ["Da pagare", "Pagato"].includes(v.stato) && AREE.includes(v.area) && CATEGORIE.includes(v.categoria) &&
-      (v.ricorrenza === undefined || RICORRENZE.includes(v.ricorrenza)) &&
-      Object.entries(v).every(([k, x]) => k === "origine" || (typeof x === CAMPI_SCADENZA[k] && !Number.isNaN(x)))
-  );
-  const visiteValide = visite.every(
-    (v) =>
-      v && v.origine && v.titolo && TIPI_VISITA.includes(v.tipo) && DATA.test(v.data) &&
-      (!v.prossima_data || DATA.test(v.prossima_data)) &&
-      Object.entries(v).every(([k, x]) => CAMPI_VISITA.includes(k) && typeof x === "string")
-  );
-  return valide && visiteValide ? { scadenze: file.scadenze, visite, saldi, titoli, correzioni, esatto: file.esatto === true } : null;
-}
 
 const fonte = (voce) => (voce.origine ? voce.origine.split(":")[0] : "a mano");
 const minuti = (voce) => {
@@ -214,6 +164,12 @@ export function correggiArrivi({ correzioni = [] }) {
   return corrette;
 }
 
+/** Applica tutto quello che arriva, da un file o da un aggiornamento. Rifarlo non cambia nulla. */
+export function applicaArrivi(arrivi) {
+  const giorni = aggiungiMisure(arrivi.misure || []) + aggiungiInvestimenti(arrivi) + correggiArrivi(arrivi);
+  return { ...aggiungiArrivi(arrivi), giorni };
+}
+
 /** Una riga al giorno: l'ultimo valore letto vince. Restituisce quanti giorni sono cambiati. */
 export function aggiungiMisure(misure) {
   const giorni = new Map(leggi("Misura").map((riga) => [riga.data, riga]));
@@ -250,6 +206,17 @@ export function aggiungiInvestimenti({ saldi = [], titoli = [] }) {
   return cambiate;
 }
 
+/* --- aggiornamenti cifrati --- */
+/** { privata, codice, letti: [nomi dei file già aperti], ultimo: giorno } oppure null se il telefono non è collegato. */
+export function leggiCollegamento() {
+  try {
+    return JSON.parse(localStorage.getItem(PREFISSO + "collegamento"));
+  } catch {
+    return null;
+  }
+}
+export const scriviCollegamento = (valore) => scrivi("collegamento", valore);
+
 /* --- backup --- */
 export const ultimoBackup = () => localStorage.getItem(PREFISSO + "backup") || "";
 export const segnaBackup = (giorno) => localStorage.setItem(PREFISSO + "backup", giorno);
@@ -269,6 +236,7 @@ export function creaBackup(giorno) {
     creato: giorno,
     nome: leggiNome(),
     visti: leggiVisti(),
+    collegamento: leggiCollegamento(),
     dati: Object.fromEntries(ENTITA.map((entita) => [entita, leggi(entita)])),
   });
 }
@@ -298,15 +266,19 @@ export function leggiBackup(testo) {
     nome: typeof file.nome === "string" ? file.nome : "",
     visti: Array.isArray(file.visti) ? file.visti.filter((v) => typeof v === "string") : [],
     voci: ENTITA.reduce((totale, entita) => totale + file.dati[entita].length, 0),
+    collegamento: file.collegamento?.privata && Array.isArray(file.collegamento.letti) ? file.collegamento : null,
     dati: file.dati,
   };
 }
 
 export function ripristinaBackup(backup) {
-  const prima = [...ENTITA, "visti"].map((entita) => [PREFISSO + entita, localStorage.getItem(PREFISSO + entita)]);
+  const prima = [...ENTITA, "visti", "collegamento"].map((entita) => [PREFISSO + entita, localStorage.getItem(PREFISSO + entita)]);
   try {
     ENTITA.forEach((entita) => scrivi(entita, backup.dati[entita]));
     scrivi("visti", backup.visti);
+    // un backup di prima del collegamento: si tiene la chiave di adesso e si riaprono tutti gli aggiornamenti
+    const mio = leggiCollegamento();
+    if (backup.collegamento || mio) scriviCollegamento(backup.collegamento || { ...mio, letti: [] });
   } catch (errore) {
     // o tutto o niente: se manca spazio si torna ai dati di prima
     prima.forEach(([chiave]) => localStorage.removeItem(chiave));
