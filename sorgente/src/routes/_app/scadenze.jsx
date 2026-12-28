@@ -98,7 +98,7 @@ function ScadenzePage() {
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="scroll-x -mx-4 -mb-3 !mt-2 flex items-center gap-2 px-4 py-3 md:mx-0 md:px-0">
         {FILTRI.map((filtro) => (
           <button
             key={filtro.value}
@@ -109,14 +109,14 @@ function ScadenzePage() {
             }}
             className={
               stato === filtro.value
-                ? "glass-tint press rounded-full bg-primary px-3.5 py-2 text-[13px] font-semibold text-primary-foreground"
-                : "glass-fill press rounded-full px-3.5 py-2 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+                ? "glass-tint press shrink-0 whitespace-nowrap rounded-full bg-primary px-3.5 py-2 text-[13px] font-semibold text-primary-foreground"
+                : "glass-fill press shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-medium text-muted-foreground hover:text-foreground"
             }
           >
             {filtro.label}
           </button>
         ))}
-        <div className="ml-auto w-[150px]">
+        <div className="ml-auto w-[150px] shrink-0">
           <Select value={area} onValueChange={(valore) => {
               setArea(valore);
               setQuante(PAGINA);

@@ -139,10 +139,10 @@ function DashboardPage() {
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+        <div className="min-w-0 lg:col-span-2">
           <DeadlineFeed items={aperte.slice(0, 6)} weekly={settimane} />
         </div>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <MonthRingCard month={monthLabel()} paid={pagato} total={totale} openCount={delMese.length - delMese.filter((item) => item.stato === "Pagato").length} />
           <SpendBarsCard values={serie} labels={mesi.map((m) => m.label)} title="Spese totali" sub="Ultimi 6 mesi" />
           <DomainSummary items={domini} />

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import BackupPanel from "@/components/layout/BackupPanel";
 import { leggiNome } from "@/lib/dati";
@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 
 const NAV = [
-  { to: "/", label: "Panoramica", icon: LayoutGrid },
+  { to: "/", label: "Panoramica", breve: "Oggi", icon: LayoutGrid },
   { to: "/scadenze", label: "Scadenze", icon: CalendarClock },
   { to: "/spese", label: "Spese", icon: Wallet },
   { to: "/casa", label: "Casa", icon: Home },
@@ -33,18 +33,62 @@ const NAV = [
   { to: "/rubrica", label: "Rubrica", icon: Contact },
 ];
 
-const TABS = [
-  { to: "/", label: "Oggi", icon: LayoutGrid },
-  { to: "/scadenze", label: "Scadenze", icon: CalendarClock },
-  { to: "/spese", label: "Spese", icon: Wallet },
-  { to: "/casa", label: "Casa", icon: Home },
-];
-
 const TAB_CLASS =
   "press relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold tracking-tight";
 
-const TAB_PATHS = TABS.map((tab) => tab.to);
-const EXTRA = NAV.filter((item) => !TAB_PATHS.includes(item.to));
+// l'elenco completo di "Altro" salta quelle che si vedono già all'apertura
+const EXTRA = NAV.slice(4);
+
+// larghezza fissa di ogni voce, in px: la selezione scivola di questo passo
+const PASSO = 64;
+// spazio ai due capi, dove la barra sfuma
+const BORDO = 6;
+
+/** Le sezioni della barra in basso: scorrono di lato, e quella aperta torna sempre in vista. */
+function SezioniScorrevoli({ attiva }) {
+  const riga = useRef(null);
+  const prima = useRef(true);
+
+  useEffect(() => {
+    const el = riga.current;
+    if (attiva < 0) return;
+    const fermo = prima.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    prima.current = false;
+    const vai = () =>
+      el.scrollTo({ left: BORDO + (attiva + 0.5) * PASSO - el.clientWidth / 2, behavior: fermo ? "auto" : "smooth" });
+    // dopo il cambio pagina: il ritorno in cima che fa il router interromperebbe lo scorrimento
+    const attesa = setTimeout(vai, fermo ? 0 : 80);
+    return () => clearTimeout(attesa);
+  }, [attiva]);
+
+  return (
+    <div ref={riga} className="scroll-x bar-fade h-full min-w-0 flex-1 rounded-full">
+      <div className="relative flex h-full w-max pr-4" style={{ paddingLeft: BORDO }}>
+        {attiva >= 0 ? (
+          <span
+            aria-hidden="true"
+            className="tab-lens glass-lens absolute inset-y-0 rounded-full transition-transform duration-500 ease-[cubic-bezier(0.3,1.35,0.5,1)]"
+            style={{ left: BORDO, width: PASSO, transform: `translateX(${attiva * PASSO}px)` }}
+          />
+        ) : null}
+        {NAV.map((item, index) => {
+          const active = index === attiva;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              style={{ width: PASSO }}
+              className={cn(TAB_CLASS, "shrink-0", active ? "text-brand" : "text-foreground/85")}
+            >
+              <item.icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
+              {item.breve || item.label}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function useIsActive() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -62,10 +106,6 @@ function Wordmark({ className }) {
 export default function AppLayout({ children }) {
   const isActive = useIsActive();
   const [moreOpen, setMoreOpen] = useState(false);
-
-  // le sezioni fuori dalla barra stanno sotto "Altro"
-  const indice = TABS.findIndex((tab) => isActive(tab.to));
-  const tabAttiva = indice === -1 ? TABS.length : indice;
 
   const nome = leggiNome();
   const initials = nome
@@ -155,29 +195,12 @@ export default function AppLayout({ children }) {
 
         {/* Barra galleggiante: a sinistra le sezioni, a destra il pulsante staccato, come su iOS */}
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 px-4 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)_-_0.5rem))] md:hidden">
-          <nav className="glass pointer-events-auto relative grid h-[62px] min-w-0 flex-1 grid-cols-5 rounded-full p-1">
-            <span
-              aria-hidden="true"
-              className="tab-lens glass-lens absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/5)] rounded-full transition-transform duration-500 ease-[cubic-bezier(0.3,1.35,0.5,1)]"
-              style={{ transform: `translateX(${tabAttiva * 100}%)` }}
-            />
-            {TABS.map((item, index) => {
-              const active = index === tabAttiva;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={cn(TAB_CLASS, active ? "text-brand" : "text-foreground/85")}
-                >
-                  <item.icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
-                  {item.label}
-                </Link>
-              );
-            })}
+          <nav className="glass pointer-events-auto flex h-[62px] min-w-0 flex-1 items-stretch rounded-full p-1">
+            <SezioniScorrevoli attiva={NAV.findIndex((item) => isActive(item.to))} />
             <SheetTrigger asChild>
               <button
                 type="button"
-                className={cn(TAB_CLASS, tabAttiva === TABS.length ? "text-brand" : "text-foreground/85")}
+                className={cn(TAB_CLASS, "w-12 shrink-0 text-foreground/85")}
               >
                 <MoreHorizontal className="h-[22px] w-[22px]" strokeWidth={2} />
                 Altro
