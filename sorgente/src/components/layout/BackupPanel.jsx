@@ -13,7 +13,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { aggiungiArrivi, aggiungiInvestimenti, aggiungiMisure, contaVoci, correggiArrivi, creaBackup, leggiArrivi, leggiBackup, leggiNome, ripristinaBackup, scriviNome, segnaBackup, ultimoBackup } from "@/lib/dati";
+import { cercaAggiornamento } from "@/lib/aggiorna";
+import { aggiungiArrivi, aggiungiInvestimenti, aggiungiMisure, contaVoci, correggiArrivi, creaBackup, eFilePerVita, leggiArrivi, leggiBackup, leggiNome, ripristinaBackup, scriviNome, segnaBackup, ultimoBackup } from "@/lib/dati";
 import { leggiNotifiche } from "@/lib/notifiche";
 import { consegnaFile } from "@/lib/telefono";
 import { formatDate, formatEuro, todayISO } from "@/lib/vita";
@@ -50,6 +51,10 @@ export default function BackupPanel() {
     const testo = await file.text();
     const notifiche = leggiNotifiche(testo);
     const arrivi = notifiche || leggiArrivi(testo);
+    if (!arrivi && eFilePerVita(testo)) {
+      toast.error("Questo file è per una versione più nuova di Vita. La aggiorno: quando si ricarica, riprova.");
+      return void cercaAggiornamento().catch(() => {});
+    }
     if (!arrivi) return void toast.error("Questo file non contiene dati per Vita.");
     let risultato;
     try {

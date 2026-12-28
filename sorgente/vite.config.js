@@ -18,24 +18,33 @@ function senzaRete() {
 const FILE = ${JSON.stringify(file)};
 self.addEventListener("install", (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILE)));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILE.map((f) => new Request(f, { cache: "reload" })))));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys()
-      .then((nomi) => Promise.all(nomi.filter((n) => n.startsWith("vita-") && n !== CACHE).map((n) => caches.delete(n))))
-      .then(() => self.clients.claim())
+    (async () => {
+      const vecchie = (await caches.keys()).filter((n) => n.startsWith("vita-") && n !== CACHE);
+      await Promise.all(vecchie.map((n) => caches.delete(n)));
+      await self.clients.claim();
+      // c'era già una versione aperta: la si ricarica, così non resta sul telefono quella vecchia
+      if (!vecchie.length) return;
+      const pagine = await self.clients.matchAll({ type: "window" });
+      pagine.forEach((p) => p.navigate(p.url).catch(() => {}));
+    })()
   );
 });
 // Prima la rete, per avere subito gli aggiornamenti; se manca, la copia salvata.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).catch(async () => {
+    (async () => {
+      const pagina = e.request.mode === "navigate";
+      // la pagina si richiede sempre al sito: la memoria del browser la terrebbe ferma per 10 minuti
+      const risposta = await (pagina ? fetch(e.request.url, { cache: "no-cache" }) : fetch(e.request)).catch(() => null);
+      if (risposta?.ok) return risposta;
       const cache = await caches.open(CACHE);
-      const copia = await cache.match(e.request.mode === "navigate" ? "./" : e.request);
-      return copia || Response.error();
-    })
+      return (await cache.match(pagina ? "./" : e.request)) || risposta || Response.error();
+    })()
   );
 });
 `,

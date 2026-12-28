@@ -4,13 +4,14 @@ import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/plus-jakarta-sans/wght.css";
 import "./index.css";
 import { routeTree } from "./routeTree.gen";
+import { avviaAggiornamenti } from "@/lib/aggiorna";
 
 // Indirizzi con #: GitHub Pages serve solo index.html e non conosce le altre pagine.
 const router = createRouter({ routeTree, history: createHashHistory(), scrollRestoration: true });
 
 createRoot(document.getElementById("root")).render(<RouterProvider router={router} />);
 
-if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+if (import.meta.env.PROD) avviaAggiornamenti();
 
 // Riaprendola un altro giorno, "oggi", ritardi e totali si ricalcolano.
 const giorno = () => new Date().toDateString();

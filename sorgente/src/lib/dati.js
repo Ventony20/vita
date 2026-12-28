@@ -191,6 +191,15 @@ export function aggiungiArrivi({ scadenze, visite = [], fuori = [], esatto = fal
   return { nuove: nuove + visiteNuove.length, unite, doppioni, escluse };
 }
 
+/** Un file fatto per Vita che questa versione non sa leggere: di solito l'app è rimasta indietro. */
+export function eFilePerVita(testo) {
+  try {
+    return JSON.parse(testo)?.app === "Vita-arrivi";
+  } catch {
+    return false;
+  }
+}
+
 /** Precisa voci già caricate, ma solo se sono ancora in "Altro": quello che hai sistemato a mano resta. */
 export function correggiArrivi({ correzioni = [] }) {
   const righe = leggi("Scadenza");
