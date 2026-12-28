@@ -1,0 +1,21 @@
+import { createRoot } from "react-dom/client";
+import { RouterProvider, createHashHistory, createRouter } from "@tanstack/react-router";
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/plus-jakarta-sans/wght.css";
+import "./index.css";
+import { routeTree } from "./routeTree.gen";
+
+// Indirizzi con #: GitHub Pages serve solo index.html e non conosce le altre pagine.
+const router = createRouter({ routeTree, history: createHashHistory(), scrollRestoration: true });
+
+createRoot(document.getElementById("root")).render(<RouterProvider router={router} />);
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+
+// Riaprendola un altro giorno, "oggi", ritardi e totali si ricalcolano.
+const giorno = () => new Date().toDateString();
+const aperta = giorno();
+document.addEventListener("visibilitychange", () => {
+  const staScrivendo = document.querySelector('[role="dialog"]');
+  if (!document.hidden && giorno() !== aperta && !staScrivendo) window.location.reload();
+});
