@@ -1,6 +1,6 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatEuro } from "@/lib/vita";
+import { areaMeta, formatEuro } from "@/lib/vita";
 
 function Delta({ value }) {
   if (value === null) {
@@ -82,7 +82,7 @@ export default function MonthCompareCard({ mese, precedente, totale, precedenteT
               return (
                 <li key={riga.area}>
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="font-medium text-foreground">{riga.area}</span>
+                    <span className="font-medium text-foreground">{areaMeta(riga.area).label}</span>
                     <span className="flex items-center gap-2">
                       <span className="tabular text-muted-foreground">{formatEuro(riga.attuale)}</span>
                       <Delta value={variazione} />

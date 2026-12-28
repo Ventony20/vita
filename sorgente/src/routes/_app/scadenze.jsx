@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { dati } from "@/lib/dati";
 import { useCollection } from "@/hooks/use-collection";
-import { AREE, formatEuro, sum, todayISO } from "@/lib/vita";
+import { areaMeta, AREE, formatEuro, sum, todayISO } from "@/lib/vita";
 import PageHeader from "@/components/common/PageHeader";
 import StatTile from "@/components/common/StatTile";
 import DaPagare from "@/components/scadenze/DaPagare";
@@ -128,7 +128,7 @@ function ScadenzePage() {
               <SelectItem value="Tutte">Tutte le aree</SelectItem>
               {AREE.map((option) => (
                 <SelectItem key={option} value={option}>
-                  {option}
+                  {areaMeta(option).label}
                 </SelectItem>
               ))}
             </SelectContent>

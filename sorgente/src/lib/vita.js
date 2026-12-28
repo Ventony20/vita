@@ -5,7 +5,8 @@ export const AREA_META = {
   Auto: { label: "Auto", dot: "bg-sky-400", soft: "bg-sky-500/12", text: "text-sky-400" },
   Salute: { label: "Salute", dot: "bg-rose-400", soft: "bg-rose-500/12", text: "text-rose-400" },
   Documenti: { label: "Documenti", dot: "bg-violet-400", soft: "bg-violet-500/12", text: "text-violet-400" },
-  Abbonamenti: { label: "Abbonamenti", dot: "bg-warn", soft: "bg-warn/12", text: "text-amber-400" },
+  // il nome salvato nei dati resta "Abbonamenti": cambia solo quello mostrato
+  Abbonamenti: { label: "Subscriptions", dot: "bg-warn", soft: "bg-warn/12", text: "text-amber-400" },
   Personale: { label: "Personale", dot: "bg-slate-400", soft: "bg-slate-500/12", text: "text-slate-300" },
 };
 

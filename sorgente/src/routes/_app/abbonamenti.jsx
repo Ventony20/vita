@@ -55,7 +55,7 @@ function AbbonamentiPage() {
     <div className="space-y-5">
       <PageHeader
         eyebrow="Costi ricorrenti"
-        title="Abbonamenti"
+        title="Subscriptions"
         description="Quanto ti costano ogni mese i servizi attivi."
       >
         <Button onClick={() => setDialog({ open: true, initial: null })}>
@@ -67,7 +67,7 @@ function AbbonamentiPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatTile label="Costo mensile" value={formatEuro(mensile, 2)} hint="media normalizzata" tone="brand" />
         <StatTile label="Costo annuo" value={formatEuro(annuo)} hint="proiezione 12 mesi" />
-        <StatTile label="Abbonamenti" value={items.length} hint="attivi" />
+        <StatTile label="Subscriptions" value={items.length} hint="attivi" />
       </div>
 
       <RecordCard title="I tuoi abbonamenti" subtitle="Spunta il pagamento quando rinnovi">

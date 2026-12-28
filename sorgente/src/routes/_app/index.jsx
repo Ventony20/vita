@@ -103,7 +103,7 @@ function DashboardPage() {
     },
     {
       icon: "Repeat",
-      label: "Abbonamenti",
+      label: "Subscriptions",
       to: "/abbonamenti",
       detail: `${scadenze.items.filter((item) => item.area === "Abbonamenti").length} servizi`,
       amount: abbonamentiMensile,

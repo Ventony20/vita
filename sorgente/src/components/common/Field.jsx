@@ -10,7 +10,7 @@ export function Field({ label, children, className }) {
   );
 }
 
-export function SelectField({ value, onChange, options, placeholder }) {
+export function SelectField({ value, onChange, options, placeholder, etichetta = (option) => option }) {
   return (
     <Select value={value || undefined} onValueChange={onChange}>
       <SelectTrigger className="w-full">
@@ -19,7 +19,7 @@ export function SelectField({ value, onChange, options, placeholder }) {
       <SelectContent>
         {options.map((option) => (
           <SelectItem key={option} value={option}>
-            {option}
+            {etichetta(option)}
           </SelectItem>
         ))}
       </SelectContent>

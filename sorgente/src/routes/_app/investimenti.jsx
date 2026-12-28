@@ -36,7 +36,7 @@ function InvestimentiPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Portafoglio e liquidità" title="Investimenti" description="Quanto hai, separato dalle spese. I valori si aggiornano quando li inserisci.">
+      <PageHeader eyebrow="Portafoglio e liquidità" title="Trading" description="Quanto hai, separato dalle spese. I valori si aggiornano quando li inserisci.">
         <Button onClick={() => apri("Saldo")}>
           <Plus className="mr-2 h-4 w-4" />
           Nuovo saldo

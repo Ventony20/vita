@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatEuro } from "@/lib/vita";
+import { areaMeta, formatEuro } from "@/lib/vita";
 
 function StackTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
@@ -14,7 +14,7 @@ function StackTooltip({ active, payload, label }) {
         {voci.map((item) => (
           <li key={item.dataKey} className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: item.color }} />
-            <span className="flex-1 text-muted-foreground">{item.dataKey}</span>
+            <span className="flex-1 text-muted-foreground">{areaMeta(item.dataKey).label}</span>
             <span className="tabular text-foreground">{formatEuro(item.value)}</span>
           </li>
         ))}
@@ -69,7 +69,7 @@ export default function MonthlyStackedChart({ data = [], legenda = [], title = "
             {legenda.map((voce) => (
               <li key={voce.area} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: voce.color }} />
-                {voce.area}
+                {areaMeta(voce.area).label}
               </li>
             ))}
           </ul>

@@ -28,8 +28,8 @@ const NAV = [
   { to: "/casa", label: "Casa", icon: Home },
   { to: "/auto", label: "Auto", icon: Car },
   { to: "/salute", label: "Salute", icon: HeartPulse },
-  { to: "/abbonamenti", label: "Abbonamenti", icon: Repeat },
-  { to: "/investimenti", label: "Investimenti", icon: TrendingUp },
+  { to: "/abbonamenti", label: "Subscriptions", icon: Repeat },
+  { to: "/investimenti", label: "Trading", icon: TrendingUp },
   { to: "/documenti", label: "Documenti", icon: FileText },
   { to: "/rubrica", label: "Rubrica", icon: Contact },
 ];

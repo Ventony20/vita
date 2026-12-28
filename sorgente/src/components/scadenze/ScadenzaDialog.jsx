@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
-import { AREE, CATEGORIE, RICORRENZE, todayISO } from "@/lib/vita";
+import { areaMeta, AREE, CATEGORIE, RICORRENZE, todayISO } from "@/lib/vita";
 import { suggerisci } from "@/lib/suggerisci";
 
 const DEFAULT_CATEGORY = {
@@ -138,7 +138,7 @@ export default function ScadenzaDialog({ open, onOpenChange, initial, defaultAre
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Area">
-          <SelectField value={form.area} onChange={set("area", true)} options={AREE} />
+          <SelectField value={form.area} onChange={set("area", true)} options={AREE} etichetta={(area) => areaMeta(area).label} />
         </Field>
         <Field label="Categoria">
           <SelectField value={form.categoria} onChange={set("categoria", true)} options={CATEGORIE} />

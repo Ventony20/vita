@@ -1,5 +1,5 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { formatEuro } from "@/lib/vita";
+import { areaMeta, formatEuro } from "@/lib/vita";
 
 export default function AreaDonut({ items = [] }) {
   const total = items.reduce((acc, item) => acc + item.totale, 0);
@@ -19,7 +19,7 @@ export default function AreaDonut({ items = [] }) {
                 <Pie
                   data={items}
                   dataKey="totale"
-                  nameKey="area"
+                  nameKey={(voce) => areaMeta(voce.area).label}
                   innerRadius={52}
                   outerRadius={76}
                   paddingAngle={3}
@@ -59,7 +59,7 @@ export default function AreaDonut({ items = [] }) {
         {items.map((entry) => (
           <li key={entry.area} className="flex items-center gap-2 text-xs">
             <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: entry.color }} />
-            <span className="flex-1 text-muted-foreground">{entry.area}</span>
+            <span className="flex-1 text-muted-foreground">{areaMeta(entry.area).label}</span>
             <span className="tabular text-muted-foreground">
               {total > 0 ? `${Math.round((entry.totale / total) * 100)}%` : "0%"}
             </span>
